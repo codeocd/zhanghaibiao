@@ -2,7 +2,7 @@
   "id": "FEAT-002",
   "type": "docs",
   "description": "Address review issues: fix energy conservation loss circularity with proper relativistic formulation, fix bibliography counter, add measurement uncertainty acknowledgment, and add citation verification note.",
-  "status": "in_progress",
+  "status": "completed",
   "steps": [
     "Rewrite Section III.C.1 Energy Conservation Penalty to use relativistic formulation with space-charge coupling",
     "Change bibliography counter from {40} to {55}",
@@ -25,5 +25,5 @@
     "grep for verification note near bibliography"
   ],
   "blocked_reason": null,
-  "findings": null
+  "findings": "All review issues addressed: (1) Energy conservation loss rewritten with full relativistic formulation using gamma factors and space-charge potential depression Delta_V_sc(I_b_pred) that couples alpha and I_b predictions - no longer a tautology; (2) Bibliography counter fixed from {40} to {55}; (3) Velocity spread measurement uncertainty changed from +/-8% to +/-5% for physical consistency; (4) Added paragraph in Results section acknowledging velocity spread MAPE approaches measurement uncertainty floor; (5) Added LaTeX comment before bibliography noting citation verification needed; (6) Placeholder institutions and results framing left as-is per instructions. File grows from 850 to 870 lines, word count 9247 (within target)."
 }
