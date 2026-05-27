@@ -1,0 +1,50 @@
+{
+  "id": "FEAT-001",
+  "type": "docs",
+  "description": "Write the complete Chinese academic paper /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex using ctexart document class, with all 8 TikZ/pgfplots figures rendered directly (no placeholders), all tables with data, all equations, and comprehensive Chinese academic text covering the PGNN for MIG beam parameter prediction.",
+  "status": "in_progress",
+  "steps": [
+    "Create /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex using \\documentclass[UTF8]{ctexart} with packages: amsmath, amssymb, bm, hyperref, booktabs, multirow, xcolor, algorithm, algorithmic, tikz, pgfplots, pgfplotstable. Include TikZ libraries: shapes, arrows, positioning, calc, patterns, decorations.markings, pgfplots.statistics.",
+    "Write title, author affiliations, and abstract in Chinese. Title: '面向回旋管磁控注入枪束流参数快速预测的物理引导神经网络'. Abstract ~300 Chinese characters summarizing the three innovations and key results.",
+    "Write Section 1 (引言) in Chinese covering: gyrotron applications in fusion/radar/materials, MIG design challenges, traditional simulation bottlenecks (CST/MAGIC/EGUN), ML motivation, literature review of PINNs and ML in accelerator physics, three contributions statement. Approximately 1500-2000 Chinese characters.",
+    "Write Section 2 (物理模型与问题建模) in Chinese covering: MIG configuration and Figure 1 (TikZ MIG schematic showing cathode ring, anode, beam tunnel, magnetic field lines, electron trajectories with annotations in Chinese), Lorentz force equation, Poisson equation, Child-Langmuir law, adiabatic invariant of magnetic moment, energy conservation, Busch theorem, beam parameter definitions, input/output formulation. Include all numbered equations from the English version.",
+    "Write Section 3 (方法论) in Chinese covering: (A) PGNN architecture with Figure 2 (TikZ neural network diagram showing input layer 9 nodes, hidden layers 128-256-256-128, output layer 3 nodes, residual connections, physics constraint module), layer equations, GELU activation, normalization; (B) CST simulation pre-training strategy with loss function; (C) Physics-informed loss formulation with energy conservation penalty (relativistic + space-charge), magnetic moment penalty, adaptive weighting strategy, and Figure 3 (TikZ three-stage workflow flowchart); (D) Sim2Real fine-tuning with layer-wise LR decay, modified loss, early stopping, data augmentation, Algorithm 1.",
+    "Write Section 4 (数据集与实验配置) in Chinese covering: CST simulation setup (170 GHz, 1MW gyrotron MIG), Table 1 (parameter ranges - same data as English version), 10240 LHS samples, simulation settings, experimental data from test stand (213 measurements), Table 2 (training hyperparameters for 3 stages), baseline models description.",
+    "Write Section 5 (结果与讨论) in Chinese covering: (A) Overall accuracy with Table 3 (full comparison table with GPR, XGBoost, Pure DNN, DNN+Physics, DNN+Pre-train, PGNN on both sim and exp sets - same data as English), Figure 4 (pgfplots scatter plot of predicted vs true alpha for 4 panels); (B) Ablation study with Table 4 (ablation results) and Figure 5 (pgfplots grouped bar chart); (C) Physical consistency with Figure 6 (pgfplots boxplot of energy and magnetic moment violations for DNN vs PGNN); (D) Sim2Real transfer with Figure 7 (pgfplots learning curves showing MAPE vs number of real samples for 3 models); (E) Computational efficiency with Table 5 (efficiency comparison) and Figure 8 (pgfplots log-scale bar chart comparing computation times).",
+    "Write Section 6 (结论) in Chinese summarizing contributions, key quantitative results, limitations, and future work directions.",
+    "Write References section with 55 bibliography entries (same as English version).",
+    "For Figure 1 (MIG schematic): Use TikZ to draw a simplified cross-section with: cathode ring (thick arc at angle), anode structure, beam tunnel cylinder, magnetic field lines (dashed curves), electron trajectories (curved arrows from cathode to beam tunnel), labels in Chinese for each component, B_c and B_0 annotations.",
+    "For Figure 2 (PGNN architecture): Use TikZ to draw neural network with: input layer (9 colored nodes labeled with parameter names), 4 hidden layers (circles with count labels), output layer (3 nodes for alpha, I_b, delta_v), residual skip connections (curved arrows), physics constraint module (separate box with formulas).",
+    "For Figure 3 (Three-stage workflow): Use TikZ flowchart with: 3 main stages as large boxes (Stage 1: CST Pre-training, Stage 2: Physics-Informed Training, Stage 3: Sim2Real Fine-tuning), data flow arrows, loss function annotations, weight transfer indicators.",
+    "For Figure 4 (Scatter plots): Use pgfplots with 4 subplot panels (2x2 arrangement using groupplots), each with ~50 synthetic data points showing predicted vs true alpha. Pure DNN panels have more scatter (R^2=0.987 sim, 0.921 exp), PGNN panels are tighter (R^2=0.997 sim, 0.990 exp). Include identity line y=x, annotated R^2 values.",
+    "For Figure 5 (Ablation bar chart): Use pgfplots ybar with 4 groups (alpha, I_b, velocity spread) x 4 configurations (Pure DNN, +Pre-train, +Physics, Full PGNN). Use data: alpha MAPE [2.31, 1.58, 1.19, 1.19], I_b MAPE [2.62, 2.05, 1.58, 1.58], spread MAPE [6.15, 4.68, 3.56, 3.56].",
+    "For Figure 6 (Physics violation boxplot): Use pgfplots boxplot showing 4 boxes: DNN energy violation (median~2.1%, Q1~1.2%, Q3~3.5%, whiskers 0.3-6.8%), PGNN energy violation (median~0.4%, Q1~0.2%, Q3~0.7%, whiskers 0.05-1.5%), DNN mu violation (median~3.4%, Q1~2.0%, Q3~5.2%, whiskers 0.8-9.1%), PGNN mu violation (median~0.6%, Q1~0.3%, Q3~1.1%, whiskers 0.1-2.3%).",
+    "For Figure 7 (Sim2Real learning curves): Use pgfplots line chart with x-axis = number of real samples (20,40,60,80,100,120,140,170), y-axis = MAPE(%). Three lines: (1) Pure DNN on exp (flat ~5.9%), (2) DNN+Sim2Real (starts ~5.5% at 20, drops to ~3.5% at 170), (3) PGNN (starts ~4.0% at 20, drops to ~2.1% at 170). Include legend.",
+    "For Figure 8 (Computational efficiency): Use pgfplots ybar with log scale y-axis showing computation time. Categories: CST single (3.5h=12600s), CST batch-1000 (extrapolated ~1.26e7s), PGNN single (0.0008s), PGNN batch-1000 (0.3s). Add speed-up annotation."
+  ],
+  "acceptance_criteria": [
+    "File exists at /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex",
+    "Uses \\documentclass[UTF8]{ctexart} or similar ctex document class",
+    "All section headers and body text are in Simplified Chinese",
+    "Contains 8 actual TikZ/pgfplots figures (no placeholders, no \\fbox{} or [Figure Placeholder] text)",
+    "All figures use \\begin{tikzpicture} or pgfplots environments with actual drawing commands and data",
+    "Contains all 5 tables with numerical data matching the English version",
+    "Contains all key equations with proper numbering (Lorentz, Poisson, Child-Langmuir, magnetic moment, energy conservation, loss functions, network layers)",
+    "Contains 50+ bibliography entries",
+    "Paper text is approximately 8000-10000 equivalent Chinese characters (file word count likely 12000-18000 due to LaTeX/TikZ commands)",
+    "Three core innovations (CST pre-training, physics-informed loss, Sim2Real) are clearly formulated in Chinese with mathematical rigor"
+  ],
+  "verification": [
+    "Check file exists and size: ls -la /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex",
+    "Verify ctexart class: grep 'ctexart' /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex",
+    "Verify no placeholders: grep -c 'Figure Placeholder' /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex should return 0",
+    "Verify TikZ figures present: grep -c 'begin{tikzpicture}' /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex should be >= 8",
+    "Verify pgfplots used: grep -c 'begin{axis}' /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex should be >= 5",
+    "Verify tables present: grep -c 'begin{table}' /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex should be >= 5",
+    "Verify equations present: grep -c 'begin{equation}\\|begin{align}' /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex should be >= 20",
+    "Verify Chinese content: grep -c '引言\\|方法\\|结论\\|结果' /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex should be > 0",
+    "Verify bibliography: grep -c 'bibitem' /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex should be >= 50"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

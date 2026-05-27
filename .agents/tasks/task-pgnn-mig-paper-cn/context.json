@@ -1,0 +1,16 @@
+{
+  "project_type": "LaTeX academic paper in Simplified Chinese with TikZ/pgfplots figures",
+  "language": "LaTeX with Chinese (ctexart)",
+  "build_system": "N/A - single LaTeX file output",
+  "test_framework": "N/A",
+  "build_command": "N/A",
+  "test_command": "N/A",
+  "verification_instructions": "Verify the LaTeX file exists, is syntactically valid, uses ctexart document class, contains all required sections in Chinese, includes TikZ/pgfplots figures with actual data (not placeholders), and is approximately 8000-10000 Chinese character equivalent.",
+  "snapshot_or_generated_files": null,
+  "setup_instructions": "N/A - greenfield LaTeX document",
+  "environment_constraints": "No LaTeX compiler available for compilation validation. File content correctness is the primary metric. Must use ctexart for Chinese typesetting and TikZ/pgfplots for figures.",
+  "contribution_requirements": "N/A",
+  "key_patterns": "The English version at /projects/sandbox/zhanghaibiao/paper_PGNN_MIG.tex provides the reference structure, equations, data values, and tables. The Chinese version must: (1) Use ctexart document class, (2) Replace all figure placeholders with actual TikZ/pgfplots code generating real figures, (3) Maintain all equations and tables with data, (4) Be written in academic Simplified Chinese.",
+  "relevant_files": ["/projects/sandbox/zhanghaibiao/paper_PGNN_MIG.tex", "/projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex"],
+  "directory_structure": "Single output file at /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex"
+}

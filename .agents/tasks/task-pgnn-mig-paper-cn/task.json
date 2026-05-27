@@ -1,0 +1,7 @@
+{
+  "task_id": "task-pgnn-mig-paper-cn",
+  "task_description": "Write a complete SCI-level academic paper in Simplified Chinese using ctexart document class, proposing a Physics-Guided Neural Network (PGNN) for rapid prediction of beam parameters in gyrotron Magnetron Injection Guns (MIG). The paper must include 8 actual TikZ/pgfplots figures (not placeholders), 5 data tables, comprehensive equations, and 55 bibliography entries. Output file: /projects/sandbox/zhanghaibiao/paper_PGNN_MIG_CN.tex",
+  "status": "in_progress",
+  "feature_order": ["FEAT-001"],
+  "blocked_reason": null
+}
