@@ -9,6 +9,6 @@
     "tests": "pass",
     "test_quality": "pass",
     "docker_build": "skipped",
-    "summary": "File exists (74,381 bytes), word count 8,848 (within 8000-10000 target), 6 sections present with proper subsections, 33 equation/align environments, 7 figure placeholders, 4 tables (plus 1 table*), 55 bibliography entries, all three core innovations formulated with mathematical rigor. LaTeX structure is well-formed."
+    "summary": "File exists, word count 9,247 (within 8000-10000 target), 6 sections with proper subsections, 35 equation/align environments, 7 figure placeholders, 5 tables, 55 bibliography entries. Energy conservation loss reformulated with proper relativistic and space-charge coupling. All review issues addressed."
   }
 }
