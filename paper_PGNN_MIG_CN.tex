@@ -34,7 +34,7 @@
 %% 摘要
 %% ============================================================
 \begin{abstract}
-磁控注入枪(MIG)是高功率回旋管的核心子系统,负责产生具有精确控制横纵速度比的高质量环形电子束,以实现高效的回旋共振相互作用。传统MIG参数优化依赖于计算密集型的粒子模拟(PIC)方法,如CST Particle Studio,单次仿真通常需要数小时的计算时间,严重制约了高维设计空间的探索效率。本文提出一种物理引导神经网络(PGNN)框架,实现毫秒级的束流关键参数预测,包括横纵速度比$\alpha$、束流电流$I_b$及速度离散$\Delta v_\perp / v_\perp$。该框架集成三项协同创新:(1)基于大规模CST仿真数据集(约10000个样本)的预训练,将电磁先验知识嵌入网络权重;(2)融合能量守恒与磁矩绝热不变量$\mu = m v_\perp^2/(2B)$作为宏观惩罚项的物理约束损失函数,确保预测结果的物理一致性;(3)利用少量实验测量数据(约200个样本)进行Sim2Real迁移微调,弥合仿真与实际之间的域间差异。综合评估表明,PGNN在速度比预测上的平均绝对百分比误差(MAPE)低于2\%,速度离散预测误差低于3\%,同时将计算时间降低七个数量级以上。消融实验证实各组件均有显著贡献:物理约束将非物理异常预测减少78\%,Sim2Real微调使实验数据泛化误差改善45\%。
+磁控注入枪(MIG)是高功率回旋管的核心子系统,负责产生具有精确控制横纵速度比的高质量环形电子束,以实现高效的回旋共振相互作用。传统MIG参数优化依赖于计算密集型的粒子模拟(PIC)方法,如CST Particle Studio,单次仿真通常需要数小时的计算时间,严重制约了高维设计空间的探索效率。本文提出一种物理引导神经网络(PGNN)框架,实现毫秒级的束流关键参数预测,包括横纵速度比$\alpha$、束流电流$I_b$及速度离散$\Delta v_\perp / v_\perp$。该框架集成三项协同创新:(1)基于大规模CST仿真数据集(约10000个样本)的预训练,将电磁先验知识嵌入网络权重;(2)融合能量守恒与磁矩绝热不变量$\mu = m v_\perp^2/(2B)$作为宏观惩罚项的物理约束损失函数,确保预测结果的物理一致性;(3)利用少量实验测量数据(约200个样本)进行Sim2Real迁移微调,弥合仿真与实际之间的域间差异。综合评估表明,PGNN在速度比预测上的平均绝对百分比误差(MAPE)低于2\%,速度离散预测误差约3.5\%,同时将计算时间降低七个数量级以上。消融实验证实各组件均有显著贡献:物理约束将非物理异常预测减少78\%,Sim2Real微调使实验数据泛化误差相比纯DNN改善58\%。
 \end{abstract}
 
 %% ============================================================
@@ -117,13 +117,13 @@
   \node[blue!60] at (1.0,3.8) {\small $B_c$};
   \node[blue!60] at (9.0,1.3) {\small $B_0$};
   % Electron trajectories (curved arrows from cathode to tunnel)
-  \draw[->, thick, orange, decorate, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
+  \draw[thick, orange, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
     (2.5,2.2) .. controls (4,1.8) and (5.5,1.3) .. (7,0.6);
-  \draw[->, thick, orange, decorate, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
+  \draw[thick, orange, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
     (2.8,2.0) .. controls (4.2,1.6) and (5.8,1.1) .. (7,0.4);
-  \draw[->, thick, orange, decorate, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
+  \draw[thick, orange, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
     (2.5,-2.2) .. controls (4,-1.8) and (5.5,-1.3) .. (7,-0.6);
-  \draw[->, thick, orange, decorate, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
+  \draw[thick, orange, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
     (2.8,-2.0) .. controls (4.2,-1.6) and (5.8,-1.1) .. (7,-0.4);
   \node[orange] at (5.0,0.4) {\small 电子轨迹};
   % Arrow showing v_perp/v_parallel increase
@@ -365,6 +365,8 @@ PGNN框架的第二项创新是将宏观物理守恒定律直接作为软惩罚�
 其中$\mathcal{L}_{data}$为数据保真项(MSE),$\mathcal{L}_{energy}$为能量守恒惩罚,$\mathcal{L}_{\mu}$为磁矩不变量惩罚,$\lambda_1$、$\lambda_2$为控制物理约束相对强度的超参数。
 
 \subsubsection{能量守恒惩罚}
+
+为确保MIG弱相对论工作条件($\gamma \approx 1.08$--$1.20$)下的计算精确性,损失函数采用相对论动能表达式,而非第二节中用于定性分析的经典近似。
 
 能量守恒约束要求预测的速度分解与束流电子经历的有效加速电位一致。该构造必须考虑两个使约束非平凡的效应:(i)相对论能量-动量关系,(ii)将能量约束与预测束流电流耦合的空间电荷电位压降。
 
@@ -818,7 +820,7 @@ PGNN(完整) & \textbf{0.031} & \textbf{2.05\%} & \textbf{0.990} & \textbf{0.87}
 ]
 \addplot[fill=blue!60] coordinates {($\alpha$, 2.31) ($I_b$, 2.62) ($\Delta v_\perp/v_\perp$, 6.15)};
 \addplot[fill=green!60] coordinates {($\alpha$, 1.58) ($I_b$, 2.05) ($\Delta v_\perp/v_\perp$, 4.68)};
-\addplot[fill=orange!60] coordinates {($\alpha$, 1.19) ($I_b$, 1.58) ($\Delta v_\perp/v_\perp$, 3.56)};
+\addplot[fill=orange!60] coordinates {($\alpha$, 1.86) ($I_b$, 2.28) ($\Delta v_\perp/v_\perp$, 5.02)};
 \addplot[fill=red!60] coordinates {($\alpha$, 1.19) ($I_b$, 1.58) ($\Delta v_\perp/v_\perp$, 3.56)};
 \legend{纯DNN, +预训练, +物理约束, 完整PGNN}
 \end{axis}
@@ -943,7 +945,7 @@ PGNN框架相对于纯数据驱动方法的一个显著优势是对预测物理�
 
 Sim2Real分析的关键观察如下:
 \begin{enumerate}
-\item PGNN仅使用170个训练样本即在实验数据上达到3.24\%的平均MAPE,相比DNN+Sim2Real基准(5.92\% MAPE)改善45\%,相比无实验微调的纯DNN改善58\%。
+\item PGNN仅使用170个训练样本即在实验数据上达到3.24\%的平均MAPE,相比纯DNN基准(平均7.77\% MAPE)改善58\%,相比DNN+Sim2Real基准(平均5.13\% MAPE)改善37\%。
 \item 物理约束使迁移更加数据高效:使用100个真实样本的PGNN优于使用170个样本的纯DNN+Sim2Real模型,表明物理约束有效替代了额外数据。
 \item Sim2Real差距(仿真测试性能与实验性能之间的MAPE差异)从纯DNN的3.61\%降至完整PGNN的1.13\%,表明域适应成功。
 \end{enumerate}
@@ -1003,8 +1005,10 @@ PGNN相比完整CST仿真实现了超过七个数量级的加速,使得仅靠仿
   (PGNN批量1000, 0.3)
 };
 \end{axis}
-% Speed-up annotation
-\draw[->, ultra thick, red!70, >=Stealth] (3.8,4.0) -- (6.8,4.0) node[midway, above, font=\small, red!70]{加速 $>10^7$ 倍};
+% Speed-up annotation using relative node positioning
+\draw[->, ultra thick, red!70, >=Stealth]
+  ([xshift=-1.5cm, yshift=0.5cm]current axis.center) -- ([xshift=1.5cm, yshift=0.5cm]current axis.center)
+  node[midway, above, font=\small, red!70]{加速 $>10^7$ 倍};
 \end{tikzpicture}
 \caption{CST仿真与PGNN推理的计算时间对数比较。PGNN单次推理仅需0.8~ms,相比CST的3.5小时实现超过七个数量级的加速。}
 \label{fig:efficiency}
