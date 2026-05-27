@@ -1,0 +1,31 @@
+{
+  "id": "FEAT-002",
+  "type": "docs",
+  "description": "Fix 6 issues identified during semantic review of the Chinese PGNN-MIG paper: abstract velocity spread claim, ablation bar chart duplicate data, Sim2Real baseline mismatch, classical vs relativistic energy gap, TikZ arrow-tip redundancy, and efficiency figure hardcoded annotation.",
+  "status": "completed",
+  "steps": [
+    "Fix abstract velocity spread claim from '<3%' to '~3.5%' to match Table 3's 3.56% value",
+    "Fix ablation bar chart Figure 5 '+物理约束' series to use DNN+Physics values (1.86, 2.28, 5.02) instead of duplicating PGNN values",
+    "Fix Sim2Real paragraph baseline mismatch: correct the 5.92% attribution and recalculate improvement percentages",
+    "Add bridging sentence at beginning of Section 3.3.1 explaining relativistic vs classical energy formulation",
+    "Fix TikZ arrow-tip redundancy in MIG schematic by replacing '->...decorate' with 'postaction={decorate}'",
+    "Fix efficiency figure hardcoded annotation by using relative node positioning with current axis.center"
+  ],
+  "acceptance_criteria": [
+    "Abstract states velocity spread MAPE as '约3.5%' not '低于3%'",
+    "Figure 5 ablation bar chart has distinct values for '+物理约束' (1.86, 2.28, 5.02) and '完整PGNN' (1.19, 1.58, 3.56)",
+    "Sim2Real paragraph correctly attributes baselines and percentages",
+    "Section 3.3.1 has a bridging sentence connecting classical (Section 2) to relativistic formulation",
+    "MIG schematic electron trajectories use postaction={decorate} without ->",
+    "Efficiency figure annotation uses relative positioning via current axis.center"
+  ],
+  "verification": [
+    "grep '约3.5' paper_PGNN_MIG_CN.tex returns a match",
+    "grep '1.86' paper_PGNN_MIG_CN.tex returns a match in the ablation bar chart",
+    "grep 'postaction={decorate}' paper_PGNN_MIG_CN.tex returns matches for electron trajectories",
+    "grep 'current axis.center' paper_PGNN_MIG_CN.tex returns a match",
+    "grep '相对论动能表达式' paper_PGNN_MIG_CN.tex returns a match"
+  ],
+  "blocked_reason": null,
+  "findings": "All 6 review issues fixed. Also updated abstract's '45%' improvement claim to '58%' for consistency with corrected Sim2Real paragraph."
+}
