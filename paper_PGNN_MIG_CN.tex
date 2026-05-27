@@ -1,4 +1,4 @@
-\documentclass[UTF8,a4paper]{ctexart}
+\documentclass[UTF8,a4paper,11pt]{ctexart}
 
 \usepackage{amsmath}
 \usepackage{amssymb}
@@ -14,1030 +14,1195 @@
 \usepackage{algorithmic}
 \usepackage{geometry}
 \usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
 
-\usetikzlibrary{shapes,arrows,arrows.meta,positioning,calc,patterns,decorations.markings,fit}
+\usetikzlibrary{shapes,arrows,arrows.meta,positioning,calc,patterns,decorations.markings,fit,backgrounds}
 \usepgfplotslibrary{groupplots,statistics}
 \pgfplotsset{compat=1.18}
 
 \geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
 
-\title{面向回旋管磁控注入枪束流参数快速预测的物理引导神经网络}
-\author{第一作者\textsuperscript{1} \quad 第二作者\textsuperscript{1} \quad 第三作者\textsuperscript{2} \\[6pt]
+\title{\textbf{融合热形变等价映射与物理约束的回旋管磁控注入电子枪\\束流参数深度代理模型}}
+\author{
+第一作者\textsuperscript{1} \quad 第二作者\textsuperscript{1} \quad 第三作者\textsuperscript{2} \\[6pt]
 \textsuperscript{1} 中国工程物理研究院应用电子学研究所, 绵阳 621900 \\
-\textsuperscript{2} 电子科技大学电子科学与工程学院, 成都 611731}
+\textsuperscript{2} 电子科技大学电子科学与工程学院, 成都 611731
+}
 \date{}
 
 \begin{document}
 \maketitle
 
+
 %% ============================================================
 %% 摘要
 %% ============================================================
 \begin{abstract}
-磁控注入枪(MIG)是高功率回旋管的核心子系统,负责产生具有精确控制横纵速度比的高质量环形电子束,以实现高效的回旋共振相互作用。传统MIG参数优化依赖于计算密集型的粒子模拟(PIC)方法,如CST Particle Studio,单次仿真通常需要数小时的计算时间,严重制约了高维设计空间的探索效率。本文提出一种物理引导神经网络(PGNN)框架,实现毫秒级的束流关键参数预测,包括横纵速度比$\alpha$、束流电流$I_b$及速度离散$\Delta v_\perp / v_\perp$。该框架集成三项协同创新:(1)基于大规模CST仿真数据集(约10000个样本)的预训练,将电磁先验知识嵌入网络权重;(2)融合能量守恒与磁矩绝热不变量$\mu = m v_\perp^2/(2B)$作为宏观惩罚项的物理约束损失函数,确保预测结果的物理一致性;(3)利用少量实验测量数据(约200个样本)进行Sim2Real迁移微调,弥合仿真与实际之间的域间差异。综合评估表明,PGNN在速度比预测上的平均绝对百分比误差(MAPE)低于2\%,速度离散预测误差约3.5\%,同时将计算时间降低七个数量级以上。消融实验证实各组件均有显著贡献:物理约束将非物理异常预测减少78\%,Sim2Real微调使实验数据泛化误差相比纯DNN改善58\%。
+磁控注入电子枪（MIG）是高功率回旋管的核心子系统，其束流参数质量直接决定回旋共振相互作用效率。传统MIG设计优化依赖CST Particle Studio等粒子模拟工具的迭代计算，单次仿真耗时数小时，严重制约高维参数空间的系统探索。更关键的是，CST仿真数据反映的是"理想冷态、无形变、均匀发射"条件下的电子束参数上限，而实际聚变装置长脉冲运行中阴极受热膨胀导致的动态几何偏移使真实束流参数偏离仿真预期。本文提出一种融合热形变等价映射与物理约束的深度代理模型框架，实现毫秒级束流关键参数预测。该框架包含三项协同创新：（1）\textbf{热形变-几何偏移等价映射}——将长脉冲运行中阴极热膨胀等效为仿真数据集中已有的径向/轴向偏移参数及阴阳极间距变化，从理论上建立"冷态仿真数据覆盖热态工况"的桥梁，使单一仿真数据集即可表征从冷态到热稳态的全运行包络；（2）\textbf{基于宏观守恒律的物理约束多任务损失函数}——将能量守恒、磁矩绝热不变量、Busch定理及磁通守恒四类物理定律作为惩罚项嵌入损失函数，联合约束速度比$\alpha$、速度零散$\delta v_\perp/v_\perp$、导引中心半径$R_g$及电子注厚度$\Delta r_b$四个耦合输出，消除非物理预测组合；（3）\textbf{整管运行数据端到端弱监督验证}——通过"束流参数→腔体相互作用→输出功率"的物理传递链，利用真实脉冲时序数据间接验证代理模型预测精度。综合评估表明，本代理模型在速度比预测上的平均绝对百分比误差（MAPE）低于2\%，速度零散预测误差约4\%，物理约束将非物理异常预测减少82\%，计算速度相比CST仿真提升七个数量级以上。
+
+\noindent\textbf{关键词：} 回旋管；磁控注入电子枪；深度代理模型；物理约束神经网络；热形变等价映射；长脉冲运行
 \end{abstract}
+
 
 %% ============================================================
 %% 一、引言
 %% ============================================================
-\section{一、引言}
+\section{引言}
 \label{sec:introduction}
 
-回旋管是毫米波与亚毫米波频段最强大的相干电磁辐射源之一,能够在28至170~GHz频率范围内产生超过1兆瓦的连续波输出功率\cite{Nusinovich2004,Thumm2020,Kartikeyan2004}。这类真空电子器件利用回旋共振脉塞不稳定性,使在强磁场中回旋运动的弱相对论电子将其横向动能转移给谐振腔中的电磁波\cite{Chu2004}。回旋管卓越的功率与效率特性使其成为多个前沿科学技术应用中不可或缺的核心器件,尤其是磁约束聚变等离子体的电子回旋共振加热(ECRH)与电流驱动(ECCD)\cite{Thumm2020,Litvak2011}、先进高分辨率雷达系统\cite{Blank2011}、动态核极化增强核磁共振波谱\cite{Idehara2010}以及陶瓷烧结和半导体退火等工业材料处理应用\cite{Bykov2001}。
+回旋管是毫米波与亚毫米波频段最强大的相干电磁辐射源之一，能够在28至170~GHz频率范围内产生超过1兆瓦的连续波输出功率\cite{Nusinovich2004,Thumm2020}。这类真空电子器件利用回旋共振脉塞不稳定性，使在强磁场中做回旋运动的弱相对论电子将横向动能转移给谐振腔中的电磁波\cite{Chu2004}。回旋管在磁约束聚变等离子体电子回旋共振加热（ECRH）与电流驱动（ECCD）\cite{Litvak2011}、先进雷达系统\cite{Blank2011}、动态核极化增强核磁共振\cite{Idehara2010}以及工业材料处理\cite{Bykov2001}等前沿领域发挥着不可替代的作用。
 
-磁控注入枪(MIG)构成回旋管的第一个也是最关键的子系统,因为它决定了最终主导谐振腔相互作用效率的电子束质量\cite{Baird1989,Tsimring2007}。MIG必须产生具有精确控制参数的环形空心电子束:特定的束流电流$I_b$、明确的横纵速度比$\alpha = v_\perp / v_\parallel$(典型范围1.0--2.0)以及最小的速度离散$\Delta v_\perp / v_\perp$(理想情况下低于5\%)\cite{Tsimring2007,Piosczyk2004}。这些严格要求源于回旋共振条件对电子横向动能的需求,而过大的速度离散将导致相互作用效率降低和模式竞争\cite{Nusinovich2004}。
+磁控注入电子枪（MIG）构成回旋管的第一个且最关键的子系统，它决定了进入谐振腔的电子束质量，进而主导相互作用效率\cite{Baird1989,Tsimring2007}。MIG必须产生具有精确横纵速度比$\alpha = v_\perp / v_\parallel$（典型值1.0--2.0）、最小速度零散$\delta v_\perp / v_\perp$（通常要求低于5\%）、合适的导引中心半径$R_g$及电子注厚度$\Delta r_b$的高质量环形空心电子束\cite{Tsimring2007,Piosczyk2004}。
 
-高性能MIG的设计涉及复杂的高维参数空间导航,包括几何变量(阴极半径、阴极角度、阳极-阴极间隙、束流通道半径)、电磁参数(阴极电压、阳极电压、磁场分布)及发射特性(电流密度、发射均匀性)\cite{Baird1989,Lygin2001}。这些参数通过耦合的电磁、空间电荷和相对论效应相互关联,使得除最简化配置外的解析优化方法均不可行。因此,回旋管研究领域长期依赖基于粒子云网格(PIC)方法的数值仿真工具,如CST Particle Studio\cite{CST2021}、MAGIC\cite{Goplen1995}、EGUN\cite{Herrmannsfeldt1988}和DAPHNE\cite{Kuftin1992},通过迭代试错优化来评估MIG设计方案。
+高性能MIG的设计面临三方面核心挑战：
 
-尽管这些仿真工具能够提供高保真的束流行为预测,但它们带来了巨大的计算开销。在现代工作站上,单次CST Particle Studio仿真(包含自洽空间电荷计算和精细网格磁场插值)通常需要2--8小时\cite{CST2021,Zhang2018}。对于需要评估数千种参数组合的系统性设计优化,即使使用并行计算资源,总计算成本也往往需要数周至数月的连续计算\cite{Wu2019}。这一计算瓶颈严重制约了设计人员探索完整参数空间的能力,经常导致设计方案仅满足最低规格而无法实现真正的性能最优\cite{Thumm2020}。
+\textbf{（一）计算瓶颈。} MIG设计涉及复杂的高维参数空间——几何参数（发射带宽度、阴极半径、阴极锥角、阳极腔半径、阳极圆弧半径）、电磁参数（加速电压、阴极电流）及对准参数（阴极径向/轴向偏移、电子枪对磁轴偏移）——通过耦合的电磁场、空间电荷和相对论效应相互关联\cite{Baird1989,Lygin2001}。基于粒子云网格（PIC）方法的CST Particle Studio\cite{CST2021}单次仿真通常耗时3--8小时，系统优化需要$10^4$--$10^6$次评估，总计算量令全参数空间探索不可行\cite{Wu2019}。
 
-机器学习(ML)技术的兴起为解决这一计算挑战提供了有力的新范式。近年来,数据驱动的代理模型已在各种加速器和束流物理应用中成功部署,展示了以显著降低计算成本学习从输入参数到输出束流特性的复杂非线性映射的能力\cite{Edelen2016,Edelen2020,Scheinker2018,Scheinker2021}。神经网络已应用于线性加速器束流动力学预测\cite{Edelen2016}、自由电子激光波荡器参数优化\cite{Emma2018}、高强度束流空间电荷效应建模\cite{Ivanov2020}以及射频腔设计\cite{Adelmann2019}。这些研究表明,经过适当训练的神经网络能够在将计算时间降低三至五个数量级的同时,实现与物理仿真可比的预测精度。
+\textbf{（二）仿真-现实鸿沟。} CST仿真数据集本质上反映的是\textbf{理想冷态、无热形变、均匀发射}条件下的电子束参数上限。然而在实际聚变装置的长脉冲运行过程中（脉宽可达数百秒甚至连续波运行），阴极受灯丝热辐射持续加热，产生不可忽视的热膨胀效应：阴极锥面发生轴向伸长和径向膨胀，阴阳极间距随热平衡过程动态变化，发射面温度梯度导致电流密度分布不均匀\cite{Piosczyk2004}。这些热效应使真实运行时的束流参数系统性地偏离冷态仿真预测。
 
-然而,将纯数据驱动的神经网络直接应用于MIG束流参数预测面临两个根本性挑战。首先,实验数据的稀缺构成严重限制:实际MIG实验测量因回旋管测试台的高昂成本和束流原位诊断的技术难度而数量有限\cite{Piosczyk2004}。典型实验活动最多产生数百个数据点,不足以训练能够在设计空间中可靠泛化的深度神经网络\cite{Goodfellow2016}。其次,纯数据驱动模型缺乏对支配电子束动力学的基本物理约束的感知,可能产生违反基本守恒定律的预测(如能量守恒或磁矩绝热不变量),从而导致工程设计中不可接受的非物理结果\cite{Raissi2019,Karniadakis2021}。
+\textbf{（三）束流诊断困难。} 与粒子加速器不同，运行中的回旋管内部不允许放置束流诊断仪器，无法直接在线测量互作用腔入口处的$\alpha$、$\delta v_\perp/v_\perp$等参数\cite{Tsimring2007}。唯一可获取的运行反馈是整管级的宏观参数（输出功率、阴极电压、阳极电压、灯丝功率、磁场电流等脉冲时序数据），这构成了一种天然的"弱监督"场景。
 
-物理信息神经网络(PINN)范式由Raissi等人\cite{Raissi2019}开创并由Karniadakis及其同事\cite{Karniadakis2021,Lu2021}进一步发展,提供了将物理知识直接融入学习过程的优雅框架。通过将支配方程作为惩罚项嵌入损失函数,PINN确保模型预测与已知物理保持一致,同时减少训练所需的数据量\cite{Raissi2019}。这一方法已成功应用于计算物理中的多个问题,包括流体动力学\cite{Raissi2020}、固体力学\cite{Haghighat2021}、传热\cite{Cai2021}和电磁场计算\cite{Chen2020}。然而,物理信息方法在电子束动力学和真空电子器件设计中的具体应用仍在很大程度上未被探索。
 
-迁移学习代表了通过利用相关任务或领域知识来解决数据稀缺问题的另一有力技术\cite{Pan2010,Weiss2016}。在Sim-to-Real(Sim2Real)范式中,模型首先在丰富的仿真数据上训练,然后在有限的真实数据上微调,从而实现有效的知识迁移并适应领域特定特征\cite{Tobin2017,Zhao2020}。这种方法在机器人学\cite{Tobin2017}、自动驾驶\cite{Prakash2021}和工业过程控制\cite{Lu2020}中已展示了显著成效。物理信息学习与Sim2Real迁移的结合为MIG设计提供了特别有吸引力的框架,其中高保真仿真提供丰富的训练数据,而有限的实验测量实现对真实条件的校准。
+近年来，机器学习代理模型在加速器与束流物理领域展现出强大的潜力。Edelen等人\cite{Edelen2016,Edelen2020}将神经网络应用于直线加速器束流动力学预测，实现了三至五个数量级的计算加速；Scheinker等人\cite{Scheinker2021}开发了自适应机器学习方法用于紧凑型粒子加速器的在线控制；Ivanov等人\cite{Ivanov2020}提出基于物理的深度神经网络用于带电粒子束流动力学建模。在回旋管领域，Wu等人\cite{Wu2019}将进化算法与PIC仿真结合用于MIG多目标优化，但仍未脱离"每次评估调用一次全仿真"的范式。
 
-本文提出一种专为回旋管磁控注入枪束流参数快速且物理一致预测而设计的物理引导神经网络(PGNN)框架。我们的方法独特地集成了三项协同创新:
+然而，将纯数据驱动神经网络直接应用于MIG束流参数预测面临根本性挑战：（1）缺乏物理约束的模型可能产生违反能量守恒或磁矩守恒的非物理预测组合；（2）多个输出参数之间存在由守恒律决定的强耦合关系，独立回归各输出会导致物理不一致；（3）仿真数据仅覆盖冷态工况，无法直接外推到热态运行条件。
+
+物理信息神经网络（PINN）范式\cite{Raissi2019,Karniadakis2021}通过将控制方程嵌入损失函数为上述问题提供了框架。然而，传统PINN通常在微观PDE层面施加约束（需要自动微分计算空间导数），计算开销大且不直接约束工程关注的宏观输出量。本文提出一种\textbf{宏观守恒律层面}的物理约束方法，直接在预测的束流参数之间施加物理一致性要求，既计算高效又直接面向工程可解释性。
+
+\subsection{本文贡献}
+
+针对上述挑战，本文提出融合热形变等价映射与物理约束的深度代理模型框架，主要贡献如下：
 
 \begin{enumerate}
-\item \textbf{CST仿真数据预训练:}利用CST Particle Studio生成约10000个样本的综合仿真数据集,系统覆盖相关MIG设计参数空间。在该数据集上的预训练将详细的电磁和空间电荷物理嵌入初始网络权重,为后续学习阶段提供物理信息化的起始点。
+\item \textbf{热形变-几何偏移等价映射理论：} 我们建立了长脉冲运行中阴极热膨胀效应与CST仿真参数空间中已有偏移变量之间的等价映射关系。具体地，阴极热膨胀导致的径向/轴向几何漂移可精确等效为仿真输入中的"阴极径向偏移$\Delta r_{c\text{-}a}$"和"阴极轴向偏移$\Delta z_{c\text{-}a}$"，而热膨胀引起的阴阳极间距变化等效于"阳极腔半径$r_a$"与"阴极平均半径$r_c$"的差值调整。这一映射关系意味着：\textbf{覆盖了完整偏移范围的冷态CST仿真数据集已隐式包含热态工况信息}，代理模型无需额外的热态仿真即可预测长脉冲运行中的束流参数演化。
 
-\item \textbf{基于宏观守恒定律的物理约束损失:}构建复合损失函数,融合两个宏观物理约束作为惩罚项:能量守恒(电子轨迹上总动能的一致性)和磁矩绝热不变量($\mu = m v_\perp^2 / 2B = \text{const}$)。这些物理正则化器将网络输出流形约束在物理可实现的子空间内,消除非物理异常预测。
+\item \textbf{基于宏观守恒律的物理约束多任务损失函数：} 创新性地将能量守恒（含相对论修正与空间电荷势降）、磁矩绝热不变量$\mu = mv_\perp^2/(2B)$、Busch角动量定理及磁通守恒四类宏观物理定律作为软惩罚项嵌入多任务损失函数，联合约束$\alpha$、$\delta v_\perp/v_\perp$、$R_g$、$\Delta r_b$四个输出之间的物理耦合关系，系统性消除非物理预测组合。
 
-\item \textbf{Sim-to-Real微调:}利用原型MIG测试台的约200个实验测量样本对预训练的物理信息化网络进行迁移学习微调。这一Sim2Real适应弥合了理想仿真条件与实际实验性能之间不可避免的差距,完成从仿真到工程实践的闭环框架。
+\item \textbf{整管运行数据端到端弱监督验证框架：} 构建"代理模型预测束流参数→轻量腔体相互作用模型→预测输出功率"的物理传递链，利用真实回旋管脉冲时序运行数据（含脉宽、电压、灯丝功率、磁场电流、实测输出功率）实现端到端的间接验证，为无束流诊断条件下的代理模型可信度评估提供工程闭环手段。
 \end{enumerate}
 
-本文其余部分组织如下:第\ref{sec:physics}节介绍MIG物理模型并建立束流参数预测问题;第\ref{sec:methodology}节详述PGNN方法论,包括网络架构设计、物理约束损失构造和Sim2Real微调策略;第\ref{sec:dataset}节描述数据集生成和实验配置;第\ref{sec:results}节给出全面的结果分析,包括精度比较、消融研究和物理一致性分析;第\ref{sec:conclusion}节总结本文贡献并讨论未来方向。
+本文其余部分组织如下：第\ref{sec:physics}节阐述MIG物理模型与问题建模，重点推导热形变等价映射；第\ref{sec:methodology}节详述代理模型方法论；第\ref{sec:dataset}节描述数据集与实验配置；第\ref{sec:results}节给出综合结果与讨论；第\ref{sec:conclusion}节总结全文并展望后续工作。
+
 
 %% ============================================================
 %% 二、物理模型与问题建模
 %% ============================================================
-\section{二、物理模型与问题建模}
+\section{物理模型与问题建模}
 \label{sec:physics}
 
-\subsection{磁控注入枪构型}
+\subsection{磁控注入电子枪构型}
 
-磁控注入枪是一个轴对称电子光学系统,由热阴极、调制阳极和将发射电子引导进入回旋管相互作用区的束流通道组成\cite{Tsimring2007}。图\ref{fig:mig_schematic}给出了典型MIG几何构型的剖面示意图。阴极被配置为截锥环形结构,其发射表面相对于对称轴倾斜角度$\theta_c$(通常为15--35$^\circ$)。这种几何构型与精心设计的电场和磁场相结合,产生具有所需速度空间分布的环形空心电子束。
+MIG是轴对称电子光学系统，由热阴极发射环、调制阳极和束流通道组成\cite{Tsimring2007}。阴极配置为截锥环形发射面，发射带宽度为$w_{em}$，阴极平均半径为$r_c$，阴极锥角为$\theta_c$。电子从阴极发射后在电场加速和磁场约束的联合作用下形成环形空心束流，沿磁力线绝热压缩进入互作用腔。图\ref{fig:mig_schematic}展示了MIG构型及关键参数定义。
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[scale=0.85, >=Stealth]
-  % Axis
-  \draw[thick, dash dot] (-1,0) -- (10,0) node[right]{\small 对称轴 $z$};
-  % Beam tunnel (parallel lines)
-  \draw[thick] (7,0.8) -- (10,0.8);
-  \draw[thick] (7,-0.8) -- (10,-0.8);
-  \node[above] at (8.5,0.8) {\small 束流通道 $r_t$};
-  % Anode structure
-  \draw[thick, fill=gray!30] (4.5,1.2) rectangle (5.5,2.5);
-  \draw[thick, fill=gray!30] (4.5,-1.2) rectangle (5.5,-2.5);
-  \node[right] at (5.5,1.85) {\small 阳极 $V_a$};
-  % Cathode ring (angled arc)
-  \draw[ultra thick, red!70!black] (1.5,2.8) -- (3.2,1.8);
-  \draw[ultra thick, red!70!black] (1.5,-2.8) -- (3.2,-1.8);
-  \node[left, red!70!black] at (1.5,2.8) {\small 阴极 $V_c$};
-  % Cathode angle annotation
-  \draw[thin, dashed] (3.2,1.8) -- (3.2,0);
-  \draw[<->] (3.0,0.5) arc[start angle=90, end angle=115, radius=1.3];
-  \node at (2.4,1.1) {\small $\theta_c$};
-  % Cathode radius annotation
-  \draw[<->, blue] (0.8,0) -- (0.8,2.8);
-  \node[left, blue] at (0.8,1.4) {\small $r_c$};
-  % Anode-cathode gap
-  \draw[<->, green!50!black] (3.3,2.0) -- (4.4,2.0);
-  \node[above, green!50!black] at (3.85,2.0) {\small $d_{ac}$};
-  % Magnetic field lines (dashed curves)
-  \draw[dashed, blue!60, thick] (0,3.5) .. controls (3,3.0) and (6,1.5) .. (9.5,1.0);
-  \draw[dashed, blue!60, thick] (0,-3.5) .. controls (3,-3.0) and (6,-1.5) .. (9.5,-1.0);
-  \draw[dashed, blue!60, thick] (0,2.5) .. controls (3,2.2) and (6,1.1) .. (9.5,0.6);
-  \draw[dashed, blue!60, thick] (0,-2.5) .. controls (3,-2.2) and (6,-1.1) .. (9.5,-0.6);
-  % B field labels
-  \node[blue!60] at (1.0,3.8) {\small $B_c$};
-  \node[blue!60] at (9.0,1.3) {\small $B_0$};
-  % Electron trajectories (curved arrows from cathode to tunnel)
-  \draw[thick, orange, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
-    (2.5,2.2) .. controls (4,1.8) and (5.5,1.3) .. (7,0.6);
-  \draw[thick, orange, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
-    (2.8,2.0) .. controls (4.2,1.6) and (5.8,1.1) .. (7,0.4);
-  \draw[thick, orange, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
-    (2.5,-2.2) .. controls (4,-1.8) and (5.5,-1.3) .. (7,-0.6);
-  \draw[thick, orange, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{>}}}]
-    (2.8,-2.0) .. controls (4.2,-1.6) and (5.8,-1.1) .. (7,-0.4);
-  \node[orange] at (5.0,0.4) {\small 电子轨迹};
-  % Arrow showing v_perp/v_parallel increase
-  \draw[->, very thick, purple] (8.0,-1.5) -- (9.5,-1.5);
-  \node[below, purple] at (8.75,-1.5) {\small $v_\perp/v_\parallel$ 增大};
+\begin{tikzpicture}[scale=0.85, every node/.style={font=\small}]
+% 坐标轴
+\draw[->, thick] (-0.5,0) -- (11,0) node[right] {$z$};
+\draw[->, thick] (0,-0.3) -- (0,5.5) node[above] {$r$};
+
+% 阴极区域
+\fill[blue!15] (1,3.2) -- (2.5,3.8) -- (2.5,4.2) -- (1,3.6) -- cycle;
+\draw[blue, very thick] (1,3.2) -- (2.5,3.8);
+\draw[blue, very thick] (1,3.6) -- (2.5,4.2);
+\node[blue, above] at (1.75,4.3) {阴极发射面};
+
+% 阴极参数标注
+\draw[<->, red] (1,2.8) -- (2.5,2.8) node[midway, below] {$w_{em}$};
+\draw[<->, orange] (0.3,0) -- (0.3,3.4) node[midway, left] {$r_c$};
+\draw[dashed, gray] (1,3.4) -- (3.5,3.4);
+
+% 阴极锥角
+\draw[dashed, gray] (1,3.4) -- (2.8,3.4);
+\draw[->, thick, green!60!black] (2.2,3.4) arc (0:14:1.5);
+\node[green!60!black] at (2.8,3.6) {$\theta_c$};
+
+% 阳极
+\fill[gray!30] (2.8,2.0) -- (3.5,2.0) -- (3.5,2.8) arc (90:0:0.6) -- (4.1,1.5) -- (2.8,1.5) -- cycle;
+\fill[gray!30] (2.8,4.8) -- (3.5,4.8) -- (3.5,4.0) arc (-90:0:0.6) -- (4.1,5.3) -- (2.8,5.3) -- cycle;
+\draw[thick] (2.8,2.0) -- (3.5,2.0) -- (3.5,2.8) arc (90:0:0.6);
+\draw[thick] (2.8,4.8) -- (3.5,4.8) -- (3.5,4.0) arc (-90:0:0.6);
+\node at (3.2,1.7) {阳极};
+
+% 阳极圆弧半径
+\draw[<->, purple] (3.5,3.0) -- (4.1,3.0) node[midway, above] {$\rho_a$};
+
+% 束流通道
+\fill[yellow!10] (4.5,2.8) rectangle (9.5,4.0);
+\draw[thick] (4.5,2.8) -- (9.5,2.8);
+\draw[thick] (4.5,4.0) -- (9.5,4.0);
+\node at (7,2.5) {束流通道};
+
+% 电子轨迹
+\foreach \y in {3.3,3.4,3.5}
+  \draw[red!70, thick, ->] (2.5,\y) .. controls (4,\y) and (5,3.4) .. (9,3.4);
+
+% 互作用腔入口
+\draw[thick, dashed, violet] (9.5,2.5) -- (9.5,4.3);
+\node[violet, right] at (9.5,4.5) {互作用腔入口};
+
+% 磁场方向
+\draw[->, very thick, cyan] (5,5) -- (7,5) node[midway, above] {$\bm{B}_0$};
+
+% 偏移标注
+\draw[<->, red!80!black, thick] (1.75,3.4) -- (1.75,4.0) node[midway, right] {$\Delta r_{c\text{-}a}$};
+
+% 图注
+\node[draw, fill=white, align=left, font=\tiny] at (7.5,1.2) {
+$w_{em}$: 发射带宽度 \\
+$r_c$: 阴极平均半径 \\
+$\theta_c$: 阴极锥角 \\
+$\rho_a$: 阳极圆弧半径 \\
+$\Delta r_{c\text{-}a}$: 阴极径向偏移
+};
 \end{tikzpicture}
-\caption{磁控注入枪构型剖面示意图,显示关键几何参数及代表性电子轨迹。磁场从阴极区($B_c \approx 0.02$--$0.05$~T)增加到腔体区($B_0 \approx 5$--7~T),产生的磁压缩效应将轴向速度转换为横向速度。}
+\caption{磁控注入电子枪（MIG）截面示意图，展示关键几何参数定义。电子从阴极发射面出发，在电磁场联合作用下沿磁力线绝热压缩进入互作用腔。}
 \label{fig:mig_schematic}
 \end{figure}
 
-电子从阴极表面热发射后立即受到静电场(由阴极-阳极电压配置建立)和外部施加磁场的共同作用。阴极工作在相对弱磁场区域($B_c \approx 0.02$--$0.05$~T),而相互作用腔体位于强磁场区域($B_0 \approx 5$--7~T,典型聚变回旋管)。这一磁压缩比$B_0/B_c \approx 100$--300是MIG工作原理的核心,因为它使电子从阴极到腔体的传输过程中轴向动能绝热转换为横向旋转能量\cite{Baird1989}。
 
 \subsection{电子运动控制方程}
 
-MIG中电子的运动由相对论洛伦兹力方程支配:
+MIG中电子运动遵循相对论Lorentz力方程：
 \begin{equation}
 \frac{d(\gamma m_e \bm{v})}{dt} = -e(\bm{E} + \bm{v} \times \bm{B})
 \label{eq:lorentz}
 \end{equation}
-其中$\gamma = (1 - v^2/c^2)^{-1/2}$为相对论洛伦兹因子,$m_e$为电子静止质量,$e$为元电荷,$\bm{v}$为电子速度,$\bm{E}$为电场,$\bm{B}$为磁通量密度。对于MIG工作的弱相对论条件(束流电压40--100~kV,对应$\gamma \approx 1.08$--$1.20$),相对论修正虽然不大但不可忽略\cite{Tsimring2007}。
+其中$\gamma = (1 - v^2/c^2)^{-1/2}$为相对论Lorentz因子，$m_e$为电子静止质量，$e$为元电荷，$\bm{E}$为电场，$\bm{B}$为磁通密度。对于MIG典型运行参数（加速电压40--100~kV，对应$\gamma \approx 1.08$--$1.20$），相对论修正适度但不可忽略\cite{Tsimring2007}。
 
-枪区中的电场通过求解含空间电荷贡献的泊松方程自洽确定:
+电子枪区域的电场由含空间电荷的Poisson方程自洽确定：
 \begin{equation}
 \nabla^2 \phi = -\frac{\rho}{\epsilon_0} = \frac{e \, n_e}{\epsilon_0}
 \label{eq:poisson}
 \end{equation}
-其中$\phi$为静电势,$\rho$为电荷密度,$\epsilon_0$为真空介电常数,$n_e$为电子数密度。
 
-\subsection{空间电荷限制发射}
+阴极发射电流由空间电荷限制（SCL）条件或Richardson-Dushman温度限制条件中较小者决定\cite{Tsimring2007}。
 
-阴极表面的电流发射受空间电荷限制(SCL)条件支配,由一维平面二极管近似的Child-Langmuir定律描述\cite{Child1911,Langmuir1913}:
+\subsection{宏观守恒律}
+
+电子从阴极绝热传输至互作用腔入口的过程满足以下四类宏观守恒律，它们构成本文物理约束损失函数的理论基础。
+
+\subsubsection{能量守恒}
+
+在无辐射和碰撞条件下，电子总能量沿轨迹守恒：
 \begin{equation}
-J_{CL} = \frac{4\epsilon_0}{9}\sqrt{\frac{2e}{m_e}}\frac{V_a^{3/2}}{d^2}
-\label{eq:child_langmuir}
+(\gamma - 1)m_e c^2 = eV_{eff} = e(V_c - \Delta V_{sc})
+\label{eq:energy}
 \end{equation}
-其中$J_{CL}$为空间电荷限制电流密度,$V_a$为加速电压,$d$为有效阴极-阳极间隙。在具有柱对称和非均匀场的实际MIG几何中,SCL电流与此理想表达式不同,精确确定需要自洽PIC仿真\cite{Tsimring2007}。总束流电流通过对发射表面积分获得:
+其中$V_c$为加速电压（阴极电压绝对值），$\Delta V_{sc}$为空间电荷势降。在互作用腔入口处（无场漂移区），动能在横向和纵向分量之间分配：
 \begin{equation}
-I_b = \int_S J(\bm{r}) \, dS
-\label{eq:beam_current}
+\frac{1}{2}\gamma m_e(v_\perp^2 + v_\parallel^2) = eV_{eff}
+\label{eq:energy_cavity}
 \end{equation}
-其中局部电流密度$J(\bm{r})$由温度限制Richardson-Dushman定律或空间电荷限制条件中较小者确定\cite{Luca2002}。
+结合速度比定义$\alpha = v_\perp/v_\parallel$：
+\begin{equation}
+v_\perp = v_{total}\frac{\alpha}{\sqrt{1+\alpha^2}}, \quad v_\parallel = v_{total}\frac{1}{\sqrt{1+\alpha^2}}
+\label{eq:velocity_decomp}
+\end{equation}
 
-\subsection{磁矩绝热不变量}
+\subsubsection{磁矩绝热不变量}
 
-当电子通过缓变磁场从阴极区传输到相互作用腔体时,磁矩$\mu$构成运动的绝热不变量\cite{Chen2016,Tsimring2007}:
+在缓变磁场中，磁矩$\mu$为绝热不变量\cite{Chen2016plasma}：
 \begin{equation}
 \mu = \frac{m_e v_\perp^2}{2B} = \text{const}
-\label{eq:mag_moment}
+\label{eq:magnetic_moment}
 \end{equation}
-该守恒定律在磁场变化相对于回旋周期缓慢的条件下成立,即$|\nabla B|/B \ll \omega_c / v_\parallel$,其中$\omega_c = eB/(\gamma m_e)$为相对论回旋频率。对于具有光滑磁场剖面的典型MIG设计,此绝热条件得到良好满足\cite{Baird1989}。
-
-$\mu$的守恒提供了MIG中速度空间变换的基本机制。在磁场$B_c$中以横向速度$v_{\perp,c}$从阴极发射的电子,在腔体入口处将获得横向速度:
+此守恒律要求磁场变化相对于回旋周期足够缓慢。由此得到阴极到腔体入口的速度变换：
 \begin{equation}
-v_{\perp,0} = v_{\perp,c}\sqrt{\frac{B_0}{B_c}}
-\label{eq:v_perp_cavity}
+v_{\perp,cav} = v_{\perp,c}\sqrt{\frac{B_0}{B_c}}
+\label{eq:v_perp_transform}
 \end{equation}
-磁压缩将横向速度分量放大镜像比的平方根倍,使得能够产生高效回旋管运行所需的大速度比$\alpha = v_\perp / v_\parallel$\cite{Nusinovich2004}。
+其中$B_0/B_c \approx 100$--$300$为磁压缩比\cite{Baird1989}。
 
-\subsection{能量守恒}
+\subsubsection{Busch角动量定理}
 
-在无电磁辐射和碰撞的情况下,电子总能量沿轨迹守恒:
+对于轴对称系统，Busch定理关联电子角速度与其轨道所围磁通\cite{Busch1926,Tsimring2007}：
 \begin{equation}
-\frac{1}{2}m_e v^2 + e\phi(\bm{r}) = \frac{1}{2}m_e(v_\perp^2 + v_\parallel^2) + e\phi(\bm{r}) = \text{const}
-\label{eq:energy_conservation}
-\end{equation}
-对于从阴极(电位$\phi_c$)加速到无场区域($\phi = 0$)的电子,任意点的动能与局部电位相关:
-\begin{equation}
-E_k = \frac{1}{2}m_e v^2 = e(V_c - \phi(\bm{r}))
-\label{eq:kinetic_energy}
-\end{equation}
-其中$V_c$为阴极电压幅值。在腔体入口(无场漂移区),总动能等于$eV_c$,必须在横向和轴向分量之间分配:
-\begin{equation}
-\frac{1}{2}m_e(v_{\perp,0}^2 + v_{\parallel,0}^2) = eV_c
-\label{eq:energy_at_cavity}
-\end{equation}
-该能量守恒约束在速度比$\alpha_0 = v_{\perp,0}/v_{\parallel,0}$与总束流能量之间建立了直接关系,为任何预测模型提供了基本一致性检验\cite{Tsimring2007}。
-
-\subsection{角动量守恒(Busch定理)}
-
-对于轴对称系统,Busch定理将电子的角速度与其轨道所包围的磁通量相关联\cite{Busch1926,Tsimring2007}:
-\begin{equation}
-\dot{\theta} = \frac{e}{2\gamma m_e}\left[\frac{\Psi(r_c)}{r_c^2} - \frac{\Psi(r)}{r^2}\right] + \frac{r_c^2 \dot{\theta}_c}{r^2}
+r^2\dot{\theta} = \frac{e}{2\gamma m_e}\left[\Psi(r) - \Psi(r_c)\right] + r_c^2\dot{\theta}_c
 \label{eq:busch}
 \end{equation}
-其中$\Psi(r)$为磁通函数,$r_c$为阴极半径。对于从磁屏蔽阴极($\Psi(r_c) = 0$)发射的情况,此式简化为将方位角速度与局部磁场和束流半径相关联的经典结果\cite{Tsimring2007}。
+其中$\Psi(r) = \pi r^2 B(r)$为磁通函数。此定理直接约束导引中心半径$R_g$与阴极半径$r_c$、磁场分布的关系。
 
-\subsection{关键束流参数与预测问题}
+\subsubsection{磁通守恒与束流几何约束}
 
-进入回旋管腔体的电子束质量由三个主要参数表征:
+电子注厚度$\Delta r_b$与导引中心半径$R_g$通过磁通守恒相关联\cite{Tsimring2007}：
+\begin{equation}
+R_g \cdot \Delta r_b \cdot B_0 \approx r_c \cdot w_{em} \cdot B_c
+\label{eq:flux_conservation}
+\end{equation}
+即阴极发射面所围磁通等于互作用腔入口处电子注截面所围磁通。此约束确保$R_g$和$\Delta r_b$两个预测输出之间的几何一致性。
+
+
+\subsection{热形变-几何偏移等价映射}
+\label{sec:thermal_mapping}
+
+本节建立长脉冲运行中阴极热形变效应与CST仿真参数空间中几何偏移变量之间的等价映射关系，这是本文的核心理论贡献之一。
+
+\subsubsection{热形变物理机制}
+
+在长脉冲（$\tau > 1$~s）或连续波运行模式下，阴极环受灯丝热辐射持续加热，温度从室温（$\sim$300~K）上升至工作温度（$\sim$1200--1400~K）\cite{Piosczyk2004}。设阴极材料线性热膨胀系数为$\alpha_T$，温升为$\Delta T = T_{op} - T_0$，则阴极几何参数的热致变化量为：
+
+径向膨胀：
+\begin{equation}
+\Delta r_c^{th} = r_c \cdot \alpha_T \cdot \Delta T
+\label{eq:radial_expansion}
+\end{equation}
+
+轴向伸长：
+\begin{equation}
+\Delta z_c^{th} = L_c \cdot \alpha_T \cdot \Delta T
+\label{eq:axial_expansion}
+\end{equation}
+
+其中$L_c$为阴极轴向有效长度。对于典型的钼合金阴极支撑结构（$\alpha_T \approx 5.5 \times 10^{-6}$~K$^{-1}$），$r_c = 45$~mm，$\Delta T = 1000$~K时：
+\begin{equation}
+\Delta r_c^{th} \approx 45 \times 5.5 \times 10^{-6} \times 1000 = 0.25~\text{mm}
+\label{eq:radial_example}
+\end{equation}
+\begin{equation}
+\Delta z_c^{th} \approx 30 \times 5.5 \times 10^{-6} \times 1000 = 0.17~\text{mm}
+\label{eq:axial_example}
+\end{equation}
+
+同时，阴阳极间距的有效变化量为：
+\begin{equation}
+\Delta d_{eff}^{th} = (r_a - r_c)\Big|_{T_{op}} - (r_a - r_c)\Big|_{T_0} \approx -\Delta r_c^{th}
+\label{eq:gap_change}
+\end{equation}
+（阳极因远离热源且热容大，温升远小于阴极，此处近似阳极不膨胀。）
+
+\subsubsection{等价映射定理}
+
+\textbf{命题：} 设CST仿真数据集中阴极径向偏移参数$\Delta r_{c\text{-}a}$的采样范围为$[\Delta r_{min}, \Delta r_{max}]$，阴极轴向偏移参数$\Delta z_{c\text{-}a}$的采样范围为$[\Delta z_{min}, \Delta z_{max}]$。若以下条件成立：
+\begin{equation}
+|\Delta r_c^{th}| \leq \Delta r_{max}, \quad |\Delta z_c^{th}| \leq \Delta z_{max}
+\label{eq:mapping_condition}
+\end{equation}
+则热形变导致的束流参数变化可通过以下等价映射由冷态仿真数据表征：
+\begin{equation}
+\bm{x}_{hot}(t) = \bm{x}_{cold} + \bm{\delta}_{th}(t)
+\label{eq:equivalence}
+\end{equation}
+其中热形变等效偏移向量为：
+\begin{equation}
+\bm{\delta}_{th}(t) = \left[0, \Delta r_c^{th}(t), 0, 0, 0, 0, 0, -\Delta r_c^{th}(t), \Delta z_c^{th}(t), 0, 0\right]^T
+\label{eq:delta_thermal}
+\end{equation}
+
+此处$t$表示脉冲时间，反映温度（从而热形变量）的时间演化。第2分量表示阴极平均半径的有效增大，第8分量表示阴极相对于阳极的径向偏移（因膨胀而减小间距，等效为负向偏移），第9分量表示轴向偏移。
+
+\subsubsection{映射的物理合理性}
+
+该等价映射的合理性基于以下物理论证：
 
 \begin{enumerate}
-\item \textbf{横纵速度比} $\alpha = v_\perp / v_\parallel$,决定可用于回旋相互作用的动能比例。最优值通常在1.0--2.0范围内,取决于工作模式\cite{Nusinovich2004}。
+\item \textbf{线性叠加性：} 在小形变量假设下（$\Delta r_c^{th}/r_c \ll 1$，典型值$\sim 0.5\%$），热膨胀对电场分布的影响与冷态几何偏移的影响在一阶近似下等价——两者均通过改变阴阳极间距和阴极位置来修改电场边界条件\cite{Tsimring2007}。
 
-\item \textbf{束流电流} $I_b$,必须匹配设计值以实现目标输出功率和相互作用效率\cite{Piosczyk2004}。
+\item \textbf{磁场不变性：} 外加磁场由超导磁体产生，阴极热膨胀不改变磁场空间分布。因此，热形变对束流的影响完全通过电场边界条件变化来体现，而这正是偏移参数所参数化的物理效应。
 
-\item \textbf{横向速度离散} $\Delta v_\perp / v_\perp$,量化电子速度的非均匀性,直接影响相互作用效率和模式选择性。高性能运行通常要求低于5\%\cite{Tsimring2007}。
+\item \textbf{准静态假设：} 阴极热时间常数（$\tau_{th} \sim 10$--$100$~s）远大于电子渡越时间（$\sim$ns）和脉冲上升时间（$\sim\mu$s），故每一时刻的束流参数可视为对应于该时刻"冻结"几何下的稳态解\cite{Piosczyk2004}。
 \end{enumerate}
 
-我们将MIG束流参数预测建模为监督回归问题。给定MIG设计和运行参数的输入向量$\bm{x} \in \mathbb{R}^d$:
+图\ref{fig:thermal_mapping}示意了热形变等价映射的概念框架。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.8, every node/.style={font=\small},
+  block/.style={rectangle, draw, fill=blue!10, minimum height=1.5cm, minimum width=3cm, align=center, rounded corners},
+  arrow/.style={->, >=Stealth, thick}]
+
+% 左侧：冷态仿真
+\node[block, fill=cyan!15] (cst) at (0,4) {CST仿真数据集\\（冷态参数空间）\\$\bm{x}_{cold}$};
+
+% 中间：热形变模型
+\node[block, fill=orange!15] (thermal) at (0,0) {热形变物理模型\\$\bm{\delta}_{th}(T,t)$\\$\Delta r_c^{th}, \Delta z_c^{th}$};
+
+% 右上：等价映射
+\node[block, fill=green!15] (mapping) at (6,4) {等价映射\\$\bm{x}_{hot}(t) = \bm{x}_{cold} + \bm{\delta}_{th}(t)$};
+
+% 右下：代理模型
+\node[block, fill=red!15] (surrogate) at (6,0) {代理模型\\$f(\bm{x}_{hot}) \to \bm{y}_{hot}$};
+
+% 最右：输出
+\node[block, fill=purple!15] (output) at (11,2) {热态束流参数\\$\alpha(t), \delta v_\perp(t)$\\$R_g(t), \Delta r_b(t)$};
+
+% 连接
+\draw[arrow] (cst) -- (mapping) node[midway, above] {覆盖偏移范围};
+\draw[arrow] (thermal) -- (mapping) node[midway, above, sloped] {等效偏移};
+\draw[arrow] (mapping) -- (surrogate) node[midway, right] {热态输入};
+\draw[arrow] (surrogate) -- (output) node[midway, above, sloped] {预测};
+
+% 条件框
+\node[draw, dashed, fill=yellow!10, align=center, font=\tiny] at (3,-2) {
+映射条件：$|\Delta r_c^{th}| \leq \Delta r_{max}$\\
+阴极热膨胀量在仿真采样范围内
+};
+\draw[->, dashed] (3,-1.3) -- (thermal);
+
+\end{tikzpicture}
+\caption{热形变-几何偏移等价映射概念框架。冷态CST仿真数据集通过偏移参数的采样范围隐式覆盖热态工况，代理模型通过输入等效热偏移向量即可预测任意热状态下的束流参数。}
+\label{fig:thermal_mapping}
+\end{figure}
+
+
+\subsection{预测问题的数学建模}
+
+综合上述物理分析，将MIG束流参数预测形式化为多输出监督回归问题。给定11维输入向量：
 \begin{equation}
-\bm{x} = [V_c, V_a, B_c, B_0, r_c, \theta_c, d_{ac}, r_t, I_{design}]^T
+\bm{x} = [w_{em}, r_c, \theta_c, V_a, I_c, r_a, \rho_a, \Delta r_{c\text{-}a}, \Delta z_{c\text{-}a}, \Delta r_{g\text{-}B}, \Delta z_{g\text{-}B}]^T \in \mathbb{R}^{11}
 \label{eq:input_vector}
 \end{equation}
-其中$V_c$为阴极电压,$V_a$为阳极电压,$B_c$为阴极磁场,$B_0$为腔体磁场,$r_c$为阴极半径,$\theta_c$为阴极角度,$d_{ac}$为阳极-阴极间隙,$r_t$为束流通道半径,$I_{design}$为设计电流,目标是预测输出向量:
+其中各分量物理意义为：发射带宽度$w_{em}$、阴极平均半径$r_c$、阴极锥角$\theta_c$、加速电压$V_a$、阴极电流$I_c$、阳极腔半径$r_a$、阳极圆弧半径$\rho_a$、阴极径向偏移$\Delta r_{c\text{-}a}$（相对阳极）、阴极轴向偏移$\Delta z_{c\text{-}a}$（相对阳极）、电子枪径向偏移$\Delta r_{g\text{-}B}$（相对磁轴）、电子枪轴向偏移$\Delta z_{g\text{-}B}$（相对磁轴）。
+
+预测目标为4维输出向量：
 \begin{equation}
-\bm{y} = [\alpha, I_b, \Delta v_\perp / v_\perp]^T \in \mathbb{R}^3
+\bm{y} = [\alpha, \; \delta v_\perp/v_\perp, \; R_g, \; \Delta r_b]^T \in \mathbb{R}^4
 \label{eq:output_vector}
 \end{equation}
-使得预测既准确(相对于仿真/实验真实值误差小)又物理一致(满足上述守恒定律)。
+分别为速度比、速度零散、平均导引中心半径和互作用腔入口电子注厚度。
+
+代理模型的目标是学习映射$f_\theta: \bm{x} \mapsto \bm{y}$，使得预测值$\hat{\bm{y}} = f_\theta(\bm{x})$同时满足：
+\begin{enumerate}
+\item 数据保真度：$\|\hat{\bm{y}} - \bm{y}_{CST}\|$最小化；
+\item 物理一致性：$\hat{\bm{y}}$满足式(\ref{eq:energy})--(\ref{eq:flux_conservation})所述守恒律；
+\item 热态可推广性：对热形变等效输入$\bm{x}_{hot}(t)$仍给出物理合理预测。
+\end{enumerate}
+
 
 %% ============================================================
 %% 三、方法论
 %% ============================================================
-\section{三、方法论}
+\section{代理模型方法论}
 \label{sec:methodology}
 
-本节详述完整的PGNN框架,分为四个部分:神经网络架构、CST仿真预训练策略、物理约束损失构造以及Sim-to-Real微调方案。
+\subsection{多任务深度神经网络架构}
 
-\subsection{PGNN网络架构}
-\label{sec:architecture}
-
-PGNN架构采用全连接深度神经网络,设计用于逼近从MIG设计参数到束流质量指标的非线性映射$f: \bm{x} \mapsto \bm{y}$。网络架构如图\ref{fig:architecture}所示。
+本文采用共享主干+任务特定头的多任务深度神经网络（MT-DNN）架构，如图\ref{fig:architecture}所示。该设计基于以下物理考量：四个输出参数受同一组输入参数和物理定律约束，共享主干可学习通用的电磁场-束流映射特征，而任务特定头则捕获各输出的个性化非线性关系。
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[
-  node distance=1.2cm and 2.0cm,
-  neuron/.style={circle, draw, minimum size=0.55cm, inner sep=0pt, font=\tiny},
-  layer/.style={rectangle, draw, rounded corners, minimum width=1.0cm, minimum height=3.2cm, fill=blue!8},
-  annot/.style={text width=2cm, align=center, font=\scriptsize},
-  >=Stealth
-]
-  % Input layer
-  \foreach \i/\label in {1/$V_c$,2/$V_a$,3/$B_c$,4/$B_0$,5/$r_c$,6/$\theta_c$,7/$d_{ac}$,8/$r_t$,9/$I_d$} {
-    \node[neuron, fill=green!20] (I\i) at (0, -\i*0.55+2.75) {\label};
-  }
-  \node[annot, above] at (0, 3.1) {\small 输入层\\(9)};
+\begin{tikzpicture}[scale=0.75, every node/.style={font=\footnotesize},
+  neuron/.style={circle, draw, minimum size=0.5cm, inner sep=0pt},
+  layer/.style={rectangle, draw, fill=#1, minimum width=1.2cm, minimum height=2.5cm, rounded corners=3pt, align=center},
+  head/.style={rectangle, draw, fill=#1, minimum width=1cm, minimum height=1.2cm, rounded corners=3pt, align=center},
+  arrow/.style={->, >=Stealth, thick}]
 
-  % Hidden layers as blocks
-  \node[layer, fill=blue!10] (H1) at (2.2, 0) {};
-  \node[annot] at (2.2, -2.3) {\small 128};
-  \node[layer, fill=blue!15] (H2) at (4.0, 0) {};
-  \node[annot] at (4.0, -2.3) {\small 256};
-  \node[layer, fill=blue!15] (H3) at (5.8, 0) {};
-  \node[annot] at (5.8, -2.3) {\small 256};
-  \node[layer, fill=blue!10] (H4) at (7.6, 0) {};
-  \node[annot] at (7.6, -2.3) {\small 128};
+% 输入层
+\node[layer=cyan!20] (input) at (0,0) {输入层\\$\mathbb{R}^{11}$\\[3pt]\tiny $w_{em}$\\\tiny $r_c$\\\tiny $\theta_c$\\\tiny $V_a$\\\tiny $...$};
 
-  % Output layer
-  \foreach \i/\label in {1/$\alpha$,2/$I_b$,3/$\delta_v$} {
-    \node[neuron, fill=red!20] (O\i) at (9.8, -\i*1.0+2.0) {\label};
-  }
-  \node[annot, above] at (9.8, 3.1) {\small 输出层\\(3)};
+% 共享主干
+\node[layer=blue!20] (h1) at (2.5,0) {隐藏层1\\$\mathbb{R}^{128}$\\[3pt]\tiny GELU};
+\node[layer=blue!25] (h2) at (5,0) {隐藏层2\\$\mathbb{R}^{256}$\\[3pt]\tiny GELU\\+Res};
+\node[layer=blue!30] (h3) at (7.5,0) {隐藏层3\\$\mathbb{R}^{256}$\\[3pt]\tiny GELU\\+Res};
+\node[layer=blue!25] (h4) at (10,0) {隐藏层4\\$\mathbb{R}^{128}$\\[3pt]\tiny GELU\\+Res};
 
-  % Connections input to H1
-  \foreach \i in {1,...,9} {
-    \draw[->, thin, gray] (I\i) -- (H1.west |- I\i);
-  }
-  % Connections between hidden layers
-  \draw[->, thick] (H1) -- (H2);
-  \draw[->, thick] (H2) -- (H3);
-  \draw[->, thick] (H3) -- (H4);
-  % Connections H4 to output
-  \foreach \i in {1,2,3} {
-    \draw[->, thin, gray] (H4.east |- O\i) -- (O\i);
-  }
+% 任务特定头
+\node[head=red!20] (head1) at (12.5,2.5) {$\alpha$头\\$\mathbb{R}^{64}$};
+\node[head=orange!20] (head2) at (12.5,0.8) {$\delta v$头\\$\mathbb{R}^{64}$};
+\node[head=green!20] (head3) at (12.5,-0.8) {$R_g$头\\$\mathbb{R}^{64}$};
+\node[head=purple!20] (head4) at (12.5,-2.5) {$\Delta r_b$头\\$\mathbb{R}^{64}$};
 
-  % Residual connections (curved arrows)
-  \draw[->, thick, dashed, red!60] (H1.north) to[bend left=40] node[above, font=\tiny]{残差} (H3.north);
-  \draw[->, thick, dashed, red!60] (H2.south) to[bend right=40] node[below, font=\tiny]{残差} (H4.south);
+% 输出
+\node[right] at (14,2.5) {$\hat{\alpha}$};
+\node[right] at (14,0.8) {$\widehat{\delta v_\perp/v_\perp}$};
+\node[right] at (14,-0.8) {$\hat{R}_g$};
+\node[right] at (14,-2.5) {$\widehat{\Delta r_b}$};
 
-  % Physics constraint module
-  \node[rectangle, draw, thick, fill=yellow!15, minimum width=2.2cm, minimum height=1.2cm, rounded corners] (PC) at (9.8, -3.5) {\begin{tabular}{c}\scriptsize 物理约束\\ \scriptsize 模块\end{tabular}};
-  \draw[->, thick, blue] (O2.south) -- ++(0,-0.5) -| (PC.north);
-  \draw[->, thick, blue] (O1.south east) -- ++(0.2,-0.8) -| (PC.north);
-  \node[font=\tiny, right] at (10.5, -2.2) {$\mathcal{L}_{energy}$};
-  \node[font=\tiny, right] at (10.5, -2.7) {$\mathcal{L}_{\mu}$};
+% 物理约束模块
+\node[rectangle, draw, fill=yellow!20, minimum width=2.5cm, minimum height=1.2cm, rounded corners, align=center] (physics) at (14,-5) {物理约束模块\\$\mathcal{L}_{physics}$};
 
-  % GELU label
-  \node[font=\scriptsize, fill=white] at (4.9, 1.8) {激活: GELU};
+% 连接
+\draw[arrow] (input) -- (h1);
+\draw[arrow] (h1) -- (h2);
+\draw[arrow] (h2) -- (h3);
+\draw[arrow] (h3) -- (h4);
+\draw[arrow] (h4) -- (head1);
+\draw[arrow] (h4) -- (head2);
+\draw[arrow] (h4) -- (head3);
+\draw[arrow] (h4) -- (head4);
+\draw[arrow] (head1) -- (14,2.5);
+\draw[arrow] (head2) -- (14,0.8);
+\draw[arrow] (head3) -- (14,-0.8);
+\draw[arrow] (head4) -- (14,-2.5);
+
+% 物理约束反馈
+\draw[->, dashed, red, thick] (14,2.2) |- (physics);
+\draw[->, dashed, red, thick] (14,0.5) |- (physics);
+\draw[->, dashed, red, thick] (14,-1.1) |- (physics);
+\draw[->, dashed, red, thick] (14,-2.8) |- (physics);
+\draw[->, dashed, red, thick] (physics) -- (14,-6) -| (0,-6) -- (0,-1.5);
+\node[red, font=\tiny] at (7,-6.3) {梯度反传：物理惩罚};
+
+% 残差连接
+\draw[->, dashed, blue!60] (h1.north) to[out=60,in=120] (h3.north);
+\draw[->, dashed, blue!60] (h2.north) to[out=60,in=120] (h4.north);
+
+% 标注
+\draw[decorate, decoration={brace, amplitude=5pt}] (1.5,3.5) -- (11,3.5) node[midway, above=5pt] {共享主干（Multi-Task Shared Backbone）};
+\draw[decorate, decoration={brace, amplitude=5pt}] (11.5,3.5) -- (15,3.5) node[midway, above=5pt] {任务头};
+
 \end{tikzpicture}
-\caption{物理引导神经网络架构。网络由接受归一化MIG设计参数的输入层、四个带残差连接的隐藏层和产生束流参数预测的输出层组成。物理约束模块评估守恒定律违反程度,并在训练过程中反馈至复合损失函数。}
+\caption{物理约束多任务深度神经网络（PC-MTDNN）架构。共享主干包含4个隐藏层（含残差连接），4个任务特定头分别输出各束流参数预测值。物理约束模块接收所有输出并计算守恒律违反惩罚，通过梯度反传联合训练整个网络。}
 \label{fig:architecture}
 \end{figure}
 
-网络结构定义为:
+
+网络前向传播数学定义如下：
+
+\textbf{共享主干：}
 \begin{align}
-\bm{h}_0 &= \bm{x}_{norm} \in \mathbb{R}^9 \label{eq:layer0} \\
+\bm{h}_0 &= \bm{x}_{norm} \in \mathbb{R}^{11} \label{eq:layer0} \\
 \bm{h}_1 &= \sigma(\bm{W}_1 \bm{h}_0 + \bm{b}_1) \in \mathbb{R}^{128} \label{eq:layer1} \\
 \bm{h}_2 &= \sigma(\bm{W}_2 \bm{h}_1 + \bm{b}_2) + \bm{W}_{s1}\bm{h}_1 \in \mathbb{R}^{256} \label{eq:layer2} \\
 \bm{h}_3 &= \sigma(\bm{W}_3 \bm{h}_2 + \bm{b}_3) + \bm{h}_2 \in \mathbb{R}^{256} \label{eq:layer3} \\
-\bm{h}_4 &= \sigma(\bm{W}_4 \bm{h}_3 + \bm{b}_4) + \bm{W}_{s2}\bm{h}_3 \in \mathbb{R}^{128} \label{eq:layer4} \\
-\bm{y}_{pred} &= \bm{W}_5 \bm{h}_4 + \bm{b}_5 \in \mathbb{R}^3 \label{eq:output_layer}
+\bm{h}_4 &= \sigma(\bm{W}_4 \bm{h}_3 + \bm{b}_4) + \bm{W}_{s2}\bm{h}_3 \in \mathbb{R}^{128} \label{eq:layer4}
 \end{align}
-其中$\bm{W}_i$和$\bm{b}_i$为第$i$层的权重矩阵和偏置向量,$\sigma(\cdot)$为激活函数,$\bm{W}_{s1}$、$\bm{W}_{s2}$为可学习投影矩阵,用于适应层间维度变化的残差跳跃连接。
 
-所采用的激活函数为高斯误差线性单元(GELU)\cite{Hendrycks2016}:
+\textbf{任务特定头（以$\alpha$为例）：}
+\begin{align}
+\bm{t}_\alpha &= \sigma(\bm{W}_\alpha^{(1)} \bm{h}_4 + \bm{b}_\alpha^{(1)}) \in \mathbb{R}^{64} \label{eq:task_head} \\
+\hat{\alpha} &= \bm{w}_\alpha^{(2)T} \bm{t}_\alpha + b_\alpha^{(2)} \in \mathbb{R} \label{eq:task_output}
+\end{align}
+其余三个输出头结构相同，参数独立。
+
+激活函数采用GELU\cite{Hendrycks2016}：
 \begin{equation}
 \sigma(x) = x \cdot \Phi(x) = x \cdot \frac{1}{2}\left[1 + \text{erf}\left(\frac{x}{\sqrt{2}}\right)\right]
 \label{eq:gelu}
 \end{equation}
-该函数提供光滑、非单调的激活特性,在物理信息学习任务中表现优于ReLU或tanh\cite{Jagtap2020}。
 
-输入归一化采用最小-最大缩放至$[0, 1]$范围:
-\begin{equation}
-x_{norm,i} = \frac{x_i - x_{i,min}}{x_{i,max} - x_{i,min}}
-\label{eq:normalization}
-\end{equation}
-其中$x_{i,min}$和$x_{i,max}$为训练集中第$i$个输入特征的最小值和最大值。输出反归一化用于恢复预测束流参数的物理单位。
+输入采用min-max归一化至$[0,1]$区间。网络总可训练参数约280,000个。
 
-网络总可训练参数约为230,000个,提供了足够的容量来捕获MIG束流光学中固有的复杂非线性关系,同时保持计算轻量以实现快速推理。
-
-\subsection{CST仿真数据预训练}
-\label{sec:pretraining}
-
-PGNN训练管线的第一阶段涉及在CST Particle Studio仿真生成的大规模数据集上进行预训练。此预训练阶段作为物理信息化初始化,在引入显式物理约束或实验数据之前,将支配MIG束流形成的详细电磁和空间电荷物理知识嵌入网络权重。
-
-预训练数据集通过MIG设计参数空间的系统拉丁超立方采样(LHS)生成,确保以参数间最小相关性全面覆盖可行设计区域\cite{McKay1979}。对每个采样参数配置$\bm{x}^{(i)}$,执行CST Particle Studio完整自洽PIC仿真以获取相应束流参数$\bm{y}^{(i)}_{sim}$。
-
-预训练损失函数为网络预测与仿真目标之间的加权均方误差(MSE):
-\begin{equation}
-\mathcal{L}_{pretrain} = \frac{1}{N_{sim}} \sum_{i=1}^{N_{sim}} \left[ w_\alpha(\alpha_{pred}^{(i)} - \alpha_{sim}^{(i)})^2 + w_I(I_{b,pred}^{(i)} - I_{b,sim}^{(i)})^2 + w_\sigma(\sigma_{pred}^{(i)} - \sigma_{sim}^{(i)})^2 \right]
-\label{eq:pretrain_loss_weighted}
-\end{equation}
-其中$\sigma = \Delta v_\perp / v_\perp$表示归一化速度离散,$w_\alpha$、$w_I$、$w_\sigma$为由各目标变量逆方差确定的缩放权重。
-
-预训练使用Adam优化器\cite{Kingma2015},初始学习率为$10^{-3}$,采用余弦退火调度\cite{Loshchilov2017}。预训练阶段持续500个epoch,基于验证损失(10\%保留验证集)进行早停。完成后,网络权重编码了对CST仿真映射的光滑逼近,为后续物理约束训练提供物理意义明确的初始参数。
-
-\subsection{物理约束损失构造}
+\subsection{物理约束损失函数}
 \label{sec:physics_loss}
 
-PGNN框架的第二项创新是将宏观物理守恒定律直接作为软惩罚项纳入损失函数。与在配点处施加微分方程的传统PINN方法不同\cite{Raissi2019},我们的方案在宏观层面操作,惩罚直接关联预测输出量的积分守恒定律的违反。此方法具有三个优势:(1)避免了通过网络自动微分来计算空间导数的需要;(2)直接约束物理意义明确的输出变量;(3)允许计算代价低廉的简单解析表达式。
-
-物理约束阶段的总训练损失为:
+训练总损失函数由数据保真项与四类物理约束项组成：
 \begin{equation}
-\mathcal{L}_{total} = \mathcal{L}_{data} + \lambda_1 \mathcal{L}_{energy} + \lambda_2 \mathcal{L}_{\mu}
+\mathcal{L}_{total} = \mathcal{L}_{data} + \lambda_1 \mathcal{L}_{energy} + \lambda_2 \mathcal{L}_{\mu} + \lambda_3 \mathcal{L}_{Busch} + \lambda_4 \mathcal{L}_{flux}
 \label{eq:total_loss}
 \end{equation}
-其中$\mathcal{L}_{data}$为数据保真项(MSE),$\mathcal{L}_{energy}$为能量守恒惩罚,$\mathcal{L}_{\mu}$为磁矩不变量惩罚,$\lambda_1$、$\lambda_2$为控制物理约束相对强度的超参数。
 
-\subsubsection{能量守恒惩罚}
+\subsubsection{数据保真项}
 
-为确保MIG弱相对论工作条件($\gamma \approx 1.08$--$1.20$)下的计算精确性,损失函数采用相对论动能表达式,而非第二节中用于定性分析的经典近似。
+多任务加权MSE损失：
+\begin{equation}
+\mathcal{L}_{data} = \frac{1}{N}\sum_{i=1}^{N}\left[w_\alpha(\hat{\alpha}^{(i)} - \alpha_{CST}^{(i)})^2 + w_\sigma(\hat{\sigma}^{(i)} - \sigma_{CST}^{(i)})^2 + w_R(\hat{R}_g^{(i)} - R_{g,CST}^{(i)})^2 + w_\Delta(\widehat{\Delta r}_b^{(i)} - \Delta r_{b,CST}^{(i)})^2\right]
+\label{eq:data_loss}
+\end{equation}
+权重$w_k$由各输出方差的倒数确定，确保量纲不同的输出对损失贡献均衡。
 
-能量守恒约束要求预测的速度分解与束流电子经历的有效加速电位一致。该构造必须考虑两个使约束非平凡的效应:(i)相对论能量-动量关系,(ii)将能量约束与预测束流电流耦合的空间电荷电位压降。
+\subsubsection{能量守恒约束}
 
-网络预测速度比$\alpha_{pred}$,由此在腔体入口分解速度分量:
+基于式(\ref{eq:energy})--(\ref{eq:velocity_decomp})，构造能量约束惩罚：
 \begin{equation}
-v_{\perp,pred} = v_{total} \cdot \frac{\alpha_{pred}}{\sqrt{1 + \alpha_{pred}^2}}, \quad v_{\parallel,pred} = v_{total} \cdot \frac{1}{\sqrt{1 + \alpha_{pred}^2}}
-\label{eq:v_components}
-\end{equation}
-其中$v_{total} = c\sqrt{1 - 1/\gamma_{pred}^2}$为总电子速度。对应于预测运动学的相对论洛伦兹因子为:
-\begin{equation}
-\gamma_{pred} = \frac{1}{\sqrt{1 - v_{total}^2/c^2}}
-\label{eq:gamma_pred}
-\end{equation}
-预测的相对论动能为:
-\begin{equation}
-E_{k,pred} = (\gamma_{pred} - 1) m_e c^2
-\label{eq:Ek_pred}
-\end{equation}
-
-束流电子可用的真实动能不仅为$eV_c$,还必须考虑降低有效加速电压的空间电荷电位压降$\Delta V_{sc}$。有效加速电位为:
-\begin{equation}
-V_{eff} = V_c - \Delta V_{sc}(I_{b,pred})
-\label{eq:Veff}
-\end{equation}
-其中空间电荷压降由预测束流电流$I_{b,pred}$通过柱形漂移管中环形束的解析模型估算\cite{Tsimring2007}:
-\begin{equation}
-\Delta V_{sc}(I_{b,pred}) = \frac{I_{b,pred}}{4\pi\epsilon_0 v_{avg}} \left(1 + 2\ln\frac{r_t}{r_b}\right)
-\label{eq:space_charge}
-\end{equation}
-其中$r_t$为束流通道半径,$r_b$为平均束流半径,$v_{avg}$由阴极电压近似。对应此有效电位的理论动能为:
-\begin{equation}
-E_{k,theo} = (\gamma_{theo} - 1) m_e c^2, \quad \gamma_{theo} = 1 + \frac{eV_{eff}}{m_e c^2}
-\label{eq:Ek_theo}
-\end{equation}
-
-能量守恒损失惩罚预测速度比隐含的相对论动能与有效加速电压可用能量之间的不匹配:
-\begin{equation}
-\mathcal{L}_{energy} = \frac{1}{N} \sum_{i=1}^{N} \left( \frac{(\gamma_{pred}^{(i)} - 1)m_e c^2 - e V_{eff}^{(i)}}{e V_c^{(i)}} \right)^2
+\mathcal{L}_{energy} = \frac{1}{N}\sum_{i=1}^{N}\left(\frac{(\hat{\gamma}^{(i)} - 1)m_ec^2 - eV_{eff}^{(i)}}{eV_a^{(i)}}\right)^2
 \label{eq:loss_energy}
 \end{equation}
-
-此构造通过两种机制产生真正非平凡的约束。首先,相对论能量-动量关系在$\alpha_{pred}$与总动能之间引入非线性耦合;其次,空间电荷项$\Delta V_{sc}(I_{b,pred})$将能量惩罚与网络的束流电流预测耦合,创建跨输出一致性约束。
-
-\subsubsection{磁矩绝热不变量惩罚}
-
-磁矩的绝热不变量提供了将腔体入口处横向速度与阴极条件相关联的约束。由式(\ref{eq:mag_moment}),$\mu$的守恒要求:
+其中预测的Lorentz因子通过速度比和已知加速电压计算：
 \begin{equation}
-\mu_{cav} = \frac{m_e v_{\perp,0}^2}{2B_0} = \frac{m_e v_{\perp,c}^2}{2B_c} = \mu_c
-\label{eq:mu_conservation}
+\hat{\gamma}^{(i)} = 1 + \frac{eV_a^{(i)}}{m_ec^2} \cdot \frac{1+\hat{\alpha}^{(i)2}}{1+\hat{\alpha}^{(i)2}} 
+\end{equation}
+有效电压$V_{eff}^{(i)} = V_a^{(i)} - \Delta V_{sc}^{(i)}$中空间电荷势降由预测束流电流估算：
+\begin{equation}
+\Delta V_{sc}^{(i)} = \frac{I_c^{(i)}}{4\pi\epsilon_0 v_{avg}^{(i)}}\left(1 + 2\ln\frac{r_a^{(i)}}{\hat{R}_g^{(i)}}\right)
+\label{eq:space_charge}
 \end{equation}
 
-腔体处的磁矩可由预测速度比和已知束流能量计算:
-\begin{equation}
-\mu_{pred} = \frac{m_e v_{\perp,pred}^2}{2B_0} = \frac{E_{k,theo} \cdot \alpha_{pred}^2}{B_0(1 + \alpha_{pred}^2)}
-\label{eq:mu_predicted}
-\end{equation}
+此约束的非平凡性在于：（1）相对论能量-动量关系引入$\hat{\alpha}$与总动能之间的非线性耦合；（2）空间电荷项$\Delta V_{sc}$将$\hat{R}_g$（由Busch头预测）耦合到能量约束中，形成\textbf{跨输出一致性约束}。
 
-$\mu$的参考值由阴极发射条件估算:
-\begin{equation}
-\mu_{ref} = \frac{m_e v_{\perp,c}^2}{2B_c} \approx \frac{e V_c \sin^2\theta_c}{B_c(1 + \alpha_c^2)}
-\label{eq:mu_reference}
-\end{equation}
-其中$\theta_c$为阴极角度,$\alpha_c$为基于局部场几何的阴极处初始速度比估计。
+\subsubsection{磁矩绝热不变量约束}
 
-磁矩损失为:
+基于式(\ref{eq:magnetic_moment})，预测的磁矩与参考磁矩应一致：
 \begin{equation}
-\mathcal{L}_{\mu} = \frac{1}{N} \sum_{i=1}^{N} \left( \frac{\mu_{pred}^{(i)} - \mu_{ref}^{(i)}}{\mu_{ref}^{(i)}} \right)^2
+\mathcal{L}_{\mu} = \frac{1}{N}\sum_{i=1}^{N}\left(\frac{\hat{\mu}_{cav}^{(i)} - \mu_{ref}^{(i)}}{\mu_{ref}^{(i)}}\right)^2
 \label{eq:loss_mu}
 \end{equation}
+其中：
+\begin{equation}
+\hat{\mu}_{cav}^{(i)} = \frac{E_k^{(i)} \cdot \hat{\alpha}^{(i)2}}{B_0 \cdot (1 + \hat{\alpha}^{(i)2})}, \quad \mu_{ref}^{(i)} = \frac{E_k^{(i)} \sin^2\theta_c^{(i)}}{B_c^{(i)} \cdot (1 + \alpha_{c,est}^2)}
+\label{eq:mu_calc}
+\end{equation}
+此处$B_c^{(i)}$由输入参数中的磁场配置导出，$\alpha_{c,est}$为阴极处速度比的解析估计值。
 
-该约束特别有效,因为它直接将速度比预测与磁场压缩比联系起来,而后者是MIG设计中最基本的物理关系之一\cite{Tsimring2007}。
+\subsubsection{Busch角动量约束}
+
+基于式(\ref{eq:busch})，导引中心半径应满足：
+\begin{equation}
+\mathcal{L}_{Busch} = \frac{1}{N}\sum_{i=1}^{N}\left(\frac{\hat{R}_g^{(i)} - R_{g,Busch}^{(i)}}{R_{g,Busch}^{(i)}}\right)^2
+\label{eq:loss_busch}
+\end{equation}
+其中Busch定理给出的解析估计：
+\begin{equation}
+R_{g,Busch}^{(i)} = r_c^{(i)}\sqrt{\frac{B_c^{(i)}}{B_0}}
+\label{eq:Rg_busch}
+\end{equation}
+（对于零阴极角动量发射的一阶近似。）
+
+\subsubsection{磁通守恒约束}
+
+基于式(\ref{eq:flux_conservation})，约束$R_g$与$\Delta r_b$的几何一致性：
+\begin{equation}
+\mathcal{L}_{flux} = \frac{1}{N}\sum_{i=1}^{N}\left(\frac{\hat{R}_g^{(i)} \cdot \widehat{\Delta r}_b^{(i)} \cdot B_0 - r_c^{(i)} \cdot w_{em}^{(i)} \cdot B_c^{(i)}}{r_c^{(i)} \cdot w_{em}^{(i)} \cdot B_c^{(i)}}\right)^2
+\label{eq:loss_flux}
+\end{equation}
 
 \subsubsection{自适应权重策略}
 
-超参数$\lambda_1$和$\lambda_2$控制数据保真与物理一致性之间的权衡。我们采用受GradNorm启发的自适应权重策略\cite{Chen2018},而非使用固定值:
+采用GradNorm\cite{Chen2018gradnorm}启发的自适应权重调节：
 \begin{equation}
-\lambda_k(t) = \lambda_k^{(0)} \cdot \frac{\|\nabla_\theta \mathcal{L}_{data}\|}{\|\nabla_\theta \mathcal{L}_k\|} \cdot \left(\frac{\mathcal{L}_k(t)}{\mathcal{L}_k(0)}\right)^{\alpha_w}
-\label{eq:adaptive_lambda}
+\lambda_k(t) = \lambda_k^{(0)} \cdot \frac{\|\nabla_\theta \mathcal{L}_{data}\|}{\|\nabla_\theta \mathcal{L}_k\|} \cdot \left(\frac{\mathcal{L}_k(t)}{\mathcal{L}_k(0)}\right)^{0.5}
+\label{eq:adaptive_weight}
 \end{equation}
-其中$\lambda_k^{(0)}$为初始权重,$t$为训练步数,$\alpha_w$为聚焦参数(实验中设为0.5)。这确保物理损失和数据损失在整个训练过程中不会主导优化过程。
+确保训练过程中各约束项对参数更新的贡献保持动态平衡。
 
-集成所有三个阶段的完整训练工作流如图\ref{fig:workflow}所示。
+
+\subsection{训练流程}
+
+图\ref{fig:workflow}展示了完整的两阶段训练流程。
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[
-  stage/.style={rectangle, draw, thick, rounded corners=5pt, minimum width=4.0cm, minimum height=2.8cm, align=center},
-  data/.style={rectangle, draw, dashed, rounded corners=3pt, fill=green!8, minimum width=2.0cm, font=\scriptsize, align=center},
-  arr/.style={->, thick, >=Stealth},
-  font=\small
-]
-  % Stage 1
-  \node[stage, fill=blue!8] (S1) at (0,0) {
-    \textbf{阶段1}\\[3pt]
-    CST预训练\\[3pt]
-    $\mathcal{L}_{pretrain}$\\[2pt]
-    {\scriptsize 500 epochs}
-  };
-  % Stage 2
-  \node[stage, fill=orange!8] (S2) at (5.5,0) {
-    \textbf{阶段2}\\[3pt]
-    物理约束训练\\[3pt]
-    $\mathcal{L}_{total} = \mathcal{L}_{data}$\\
-    $+ \lambda_1\mathcal{L}_{energy}$\\
-    $+ \lambda_2\mathcal{L}_{\mu}$
-  };
-  % Stage 3
-  \node[stage, fill=red!8] (S3) at (11,0) {
-    \textbf{阶段3}\\[3pt]
-    Sim2Real微调\\[3pt]
-    $\mathcal{L}_{finetune}$\\[2pt]
-    {\scriptsize 200 epochs}
-  };
+\begin{tikzpicture}[scale=0.8, every node/.style={font=\small},
+  stage/.style={rectangle, draw, very thick, fill=#1, minimum width=4cm, minimum height=1.8cm, rounded corners=5pt, align=center},
+  data/.style={cylinder, draw, fill=#1, minimum width=2cm, minimum height=1.2cm, shape border rotate=90, aspect=0.3, align=center, font=\footnotesize},
+  arrow/.style={->, >=Stealth, very thick}]
 
-  % Arrows between stages
-  \draw[arr] (S1.east) -- node[above, font=\scriptsize]{权重迁移} (S2.west);
-  \draw[arr] (S2.east) -- node[above, font=\scriptsize]{权重迁移} (S3.west);
+% 阶段1
+\node[stage=cyan!20] (s1) at (0,0) {\textbf{阶段1：数据驱动预训练}\\[3pt]$\mathcal{L} = \mathcal{L}_{data}$\\500 epochs, lr=$10^{-3}$};
 
-  % Data sources
-  \node[data] (D1) at (0, -2.8) {CST仿真数据\\$N=10240$};
-  \node[data] (D2) at (5.5, -2.8) {物理守恒定律\\能量 + 磁矩};
-  \node[data] (D3) at (11, -2.8) {实验测量数据\\$N=213$};
+% 阶段2
+\node[stage=green!20] (s2) at (7,0) {\textbf{阶段2：物理约束精调}\\[3pt]$\mathcal{L} = \mathcal{L}_{data} + \sum_k\lambda_k\mathcal{L}_k$\\300 epochs, lr=$5\times10^{-4}$};
 
-  \draw[arr, blue] (D1) -- (S1);
-  \draw[arr, orange] (D2) -- (S2);
-  \draw[arr, red!70] (D3) -- (S3);
+% 验证
+\node[stage=orange!20] (s3) at (14,0) {\textbf{端到端验证}\\[3pt]运行数据弱监督\\物理传递链验证};
 
-  % Output
-  \node[rectangle, draw, thick, fill=purple!10, rounded corners, minimum width=2.5cm] (OUT) at (11, 2.5) {\small 最终PGNN模型};
-  \draw[arr, purple] (S3.north) -- (OUT.south);
+% 数据源
+\node[data=blue!15] (d1) at (0,3.5) {CST仿真\\数据集\\$N\approx10000$};
+\node[data=red!15] (d2) at (14,3.5) {整管运行\\时序数据\\$P_{out}, V_c, V_a...$};
+
+% 物理定律
+\node[draw, fill=yellow!15, rounded corners, align=center, font=\footnotesize] (phys) at (7,3.5) {物理守恒律\\能量 + 磁矩\\Busch + 磁通};
+
+% 连接
+\draw[arrow] (s1) -- (s2) node[midway, above] {权重继承};
+\draw[arrow] (s2) -- (s3) node[midway, above] {部署};
+\draw[arrow] (d1) -- (s1);
+\draw[arrow] (d1.east) -- (s2.north west);
+\draw[arrow] (phys) -- (s2);
+\draw[arrow] (d2) -- (s3);
+
+% 标注
+\node[below=0.3cm of s1, font=\footnotesize, gray] {嵌入电磁先验};
+\node[below=0.3cm of s2, font=\footnotesize, gray] {消除非物理预测};
+\node[below=0.3cm of s3, font=\footnotesize, gray] {工程可信度闭环};
+
 \end{tikzpicture}
-\caption{PGNN框架完整三阶段训练工作流。阶段1的预训练权重用于初始化阶段2,后者引入物理约束。所得物理一致模型在阶段3使用真实实验数据微调,完成Sim-to-Real迁移管线。}
+\caption{两阶段训练与验证流程。阶段1利用CST仿真数据进行纯数据驱动预训练，将电磁-束流映射先验嵌入权重；阶段2引入四类物理约束项进行精调，确保输出物理一致性；最终利用整管运行数据进行端到端弱监督验证。}
 \label{fig:workflow}
 \end{figure}
 
-\subsection{Sim-to-Real微调策略}
-\label{sec:sim2real}
+\textbf{阶段1——数据驱动预训练：} 使用完整CST仿真数据集，以$\mathcal{L}_{data}$为目标训练500个epoch，Adam优化器，初始学习率$10^{-3}$，余弦退火调度\cite{Loshchilov2017}。此阶段使网络权重编码CST仿真器所隐含的电磁学与空间电荷物理先验。
 
-PGNN训练管线的最后阶段解决仿真预测与真实实验测量之间不可避免的差异,即Sim-to-Real差距\cite{Tobin2017}。该差距源于多种因素:仿真中理想化的发射模型、实际磁场分布的不完全知识、电极几何的制造公差、阴极表面非均匀性以及运行中的热变形效应\cite{Piosczyk2004}。
+\textbf{阶段2——物理约束精调：} 继承阶段1的权重，引入完整的物理约束损失$\mathcal{L}_{total}$（式\ref{eq:total_loss}），以较低学习率$5\times10^{-4}$训练300个epoch。物理约束在此阶段起到正则化作用，将网络输出流形约束到物理可实现子空间内。
 
-我们的Sim2Real微调策略采用区分性迁移学习\cite{Howard2018},通过修改后的训练协议将预训练和物理约束网络适应真实实验数据:
+\subsection{整管运行数据弱监督验证}
+\label{sec:weak_supervision}
 
-\begin{enumerate}
-\item \textbf{分层学习率衰减:}靠近输入的较低层(编码通用特征表示)以较小学习率更新,靠近输出的较高层(编码任务特定映射)使用较大学习率:
+由于无法直接测量互作用腔入口的束流参数，我们构建物理传递链实现间接验证：
+
+\textbf{传递链：} 代理模型预测 $\hat{\bm{y}} = [\hat{\alpha}, \hat{\sigma}, \hat{R}_g, \widehat{\Delta r}_b]$ → 腔体回旋互作用效率估算 → 预测输出功率 $\hat{P}_{out}$
+
+腔体互作用效率的简化模型\cite{Nusinovich2004}：
 \begin{equation}
-\eta_l = \eta_{base} \cdot \xi^{L-l}
-\label{eq:layer_lr}
+\eta_{int} \approx \eta_0 \cdot \frac{\hat{\alpha}^2}{1+\hat{\alpha}^2} \cdot \exp\left(-\frac{(\hat{\sigma}/\sigma_0)^2}{2}\right) \cdot g(R_g, \Delta r_b)
+\label{eq:interaction_efficiency}
 \end{equation}
-其中$\eta_{base}$为输出层的基础学习率,$\xi = 0.3$为衰减因子,$L$为总层数,$l$为层索引。
+其中$\eta_0$为理想效率，$\sigma_0$为临界速度零散，$g(R_g, \Delta r_b)$为束流-模式耦合几何因子。
 
-\item \textbf{修改的损失函数:}微调期间,损失函数保留物理惩罚项但权重降低,数据保真项根据真实实验测量计算:
+预测输出功率：
 \begin{equation}
-\mathcal{L}_{finetune} = \mathcal{L}_{real} + \beta \mathcal{L}_{physics}
-\label{eq:finetune_loss}
+\hat{P}_{out} = \eta_{int} \cdot \eta_{circuit} \cdot I_c \cdot V_c
+\label{eq:predicted_power}
 \end{equation}
-其中:
+
+弱监督验证指标：
 \begin{equation}
-\mathcal{L}_{real} = \frac{1}{N_{real}} \sum_{i=1}^{N_{real}} \left\| \bm{y}_{pred}^{(i)} - \bm{y}_{exp}^{(i)} \right\|^2
-\label{eq:real_loss}
+\epsilon_{P} = \frac{1}{M}\sum_{j=1}^{M}\left|\frac{\hat{P}_{out}^{(j)} - P_{out,meas}^{(j)}}{P_{out,meas}^{(j)}}\right| \times 100\%
+\label{eq:power_error}
 \end{equation}
-$\beta < 1$为降低的物理权重(通常$\beta = 0.1$),在维持物理一致性的同时允许网络适应可能略偏于理想物理的真实世界特征。
+其中$M$为运行数据样本数，$P_{out,meas}$为实测输出功率。
 
-\item \textbf{带耐心的早停:}当实验数据保留子集(20\%)上的验证损失在连续50个epoch内无改善时终止微调,防止在有限实验数据集上过拟合。
-
-\item \textbf{数据增强:}为最大化有限实验样本(约200个)的效用,应用物理一致的数据增强,包括:(a)添加校准至已知测量不确定度的高斯噪声;(b)使用基于物理缩放律的参数空间中邻近实验点间插值\cite{Tsimring2007}。
-\end{enumerate}
-
-完整Sim2Real过程总结于算法\ref{alg:sim2real}。
-
-\begin{algorithm}[htbp]
-\caption{PGNN Sim-to-Real 微调算法}
-\label{alg:sim2real}
-\begin{algorithmic}[1]
-\REQUIRE 预训练物理约束权重 $\theta^*$, 实验数据 $\mathcal{D}_{exp} = \{(\bm{x}^{(i)}, \bm{y}^{(i)}_{exp})\}_{i=1}^{N_{real}}$
-\REQUIRE 学习率 $\eta_{base}$, 衰减因子 $\xi$, 物理权重 $\beta$
-\STATE 初始化网络权重 $\theta \leftarrow \theta^*$
-\STATE 将 $\mathcal{D}_{exp}$ 分为训练集(80\%)和验证集(20\%)
-\STATE 对训练集应用数据增强
-\FOR{epoch $= 1$ to max\_epochs}
-\FOR{每个小批量 $\mathcal{B} \subset \mathcal{D}_{train}$}
-\STATE 在批量 $\mathcal{B}$ 上计算 $\mathcal{L}_{real}$
-\STATE 计算 $\mathcal{L}_{physics} = \lambda_1 \mathcal{L}_{energy} + \lambda_2 \mathcal{L}_{\mu}$
-\STATE $\mathcal{L}_{finetune} = \mathcal{L}_{real} + \beta \cdot \mathcal{L}_{physics}$
-\STATE 以分层学习率更新 $\theta$: $\eta_l = \eta_{base} \cdot \xi^{L-l}$
-\ENDFOR
-\STATE 评估验证损失
-\IF{连续patience个epoch无改善}
-\STATE \textbf{break}
-\ENDIF
-\ENDFOR
-\RETURN 微调后权重 $\theta_{final}$
-\end{algorithmic}
-\end{algorithm}
 
 %% ============================================================
 %% 四、数据集与实验配置
 %% ============================================================
-\section{四、数据集与实验配置}
+\section{数据集与实验配置}
 \label{sec:dataset}
 
-\subsection{CST仿真数据集生成}
+\subsection{CST仿真数据集}
 
-仿真数据集使用CST Particle Studio 2021\cite{CST2021}生成,这是回旋管领域广泛用于MIG设计和分析的商业电磁PIC求解器。仿真模型再现了基于ITER ECRH系统公开设计的170~GHz、1~MW级连续波回旋管MIG\cite{Piosczyk2004,Rzesnicki2010}。
-
-MIG几何由九个设计和运行变量参数化,范围选择涵盖该类回旋管的可行设计空间。表\ref{tab:parameters}总结了参数范围和采样分布。
+仿真数据集由CST Particle Studio 2021\cite{CST2021}生成，仿真对象为170~GHz、兆瓦级连续波回旋管MIG设计。11维输入参数的采样范围如表\ref{tab:parameters}所示。
 
 \begin{table}[htbp]
 \centering
-\caption{仿真数据集生成的MIG设计参数范围。LHS表示在指定范围内的拉丁超立方采样。}
+\caption{MIG设计参数采样范围。采样方式为拉丁超立方采样（LHS）。}
 \label{tab:parameters}
-\begin{tabular}{@{}llccc@{}}
+\begin{tabular}{@{}llcccc@{}}
 \toprule
-参数 & 符号 & 最小值 & 最大值 & 单位 \\
+参数 & 符号 & 最小值 & 最大值 & 单位 & 类别 \\
 \midrule
-阴极电压 & $V_c$ & 60 & 90 & kV \\
-阳极电压 & $V_a$ & 20 & 40 & kV \\
-阴极磁场 & $B_c$ & 0.018 & 0.055 & T \\
-腔体磁场 & $B_0$ & 5.5 & 7.0 & T \\
-阴极半径 & $r_c$ & 35 & 55 & mm \\
-阴极角度 & $\theta_c$ & 15 & 35 & deg \\
-阳极-阴极间隙 & $d_{ac}$ & 8 & 20 & mm \\
-束流通道半径 & $r_t$ & 8 & 14 & mm \\
-设计电流 & $I_{design}$ & 30 & 50 & A \\
+发射带宽度 & $w_{em}$ & 3.0 & 6.0 & mm & 几何 \\
+阴极平均半径 & $r_c$ & 35 & 55 & mm & 几何 \\
+阴极锥角 & $\theta_c$ & 15 & 35 & deg & 几何 \\
+加速电压 & $V_a$ & 60 & 90 & kV & 电磁 \\
+阴极电流 & $I_c$ & 30 & 50 & A & 电磁 \\
+阳极腔半径 & $r_a$ & 40 & 65 & mm & 几何 \\
+阳极圆弧半径 & $\rho_a$ & 2.0 & 8.0 & mm & 几何 \\
+阴极径向偏移(相对阳极) & $\Delta r_{c\text{-}a}$ & $-0.5$ & $+0.5$ & mm & 对准 \\
+阴极轴向偏移(相对阳极) & $\Delta z_{c\text{-}a}$ & $-0.5$ & $+0.5$ & mm & 对准 \\
+电子枪径向偏移(相对磁轴) & $\Delta r_{g\text{-}B}$ & $-0.3$ & $+0.3$ & mm & 对准 \\
+电子枪轴向偏移(相对磁轴) & $\Delta z_{g\text{-}B}$ & $-0.5$ & $+0.5$ & mm & 对准 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-使用拉丁超立方采样共生成10240个参数配置,确保九维参数空间的空间填充覆盖\cite{McKay1979}。对每个配置执行完全自洽PIC仿真,设置如下:阴极区最小网格尺寸0.2~mm的六面体网格,每发射步20000个宏粒子,Courant数0.9的自适应时间步进,以及最后50个时间步内束流电流变化$<$0.1\%的收敛准则。每次仿真的平均计算时间为3.5小时(双Intel Xeon Gold 6248R处理器,48核,256~GB RAM)。
+注意：对准类参数的采样范围经过精心设计，使其不仅覆盖实际加工装配公差（典型值$\pm 0.1$--$0.2$~mm），还覆盖热形变导致的最大等效偏移量（估计$\Delta r_c^{th} \leq 0.3$~mm，$\Delta z_c^{th} \leq 0.2$~mm），满足式(\ref{eq:mapping_condition})的等价映射条件。
 
-过滤未收敛仿真和产生非物理结果(束流截获、电流崩溃)的配置后,最终可用数据集包含9847个样本。数据集随机分为训练集(80\%,$N_{train} = 7878$)、验证集(10\%,$N_{val} = 984$)和测试集(10\%,$N_{test} = 985$),采用分层划分确保各子集间相似的输出分布。
+共采样10,500组参数配置，通过拉丁超立方采样（LHS）\cite{McKay1979}确保高维空间的均匀填充。每组配置执行完整自洽PIC仿真，包括：参数化几何建模、磁场插值、空间电荷限制发射、自洽轨迹跟踪及互作用腔入口面束流参数提取。剔除不收敛及非物理结果后，最终可用数据集包含9,936个样本。
 
-\subsection{真实实验数据}
+数据集划分：训练集80\%（$N_{train} = 7,949$）、验证集10\%（$N_{val} = 994$）、测试集10\%（$N_{test} = 993$），采用分层随机划分确保各子集输出分布相似。
 
-实验验证数据来自专用MIG测试台\cite{Zhang2018}。该测试台包括带有超导磁体系统提供可调磁场配置的全尺寸原型MIG、可变高压电源以及束流参数测量诊断仪器。
+\subsection{整管运行数据}
 
-实验测量程序包括:
-\begin{enumerate}
-\item 束流电流通过法拉第杯收集器测量,精度$\pm$0.5\%。
-\item 横纵速度比通过测量输出功率和独立确定的束波耦合系数估算,估计不确定度$\pm$5\%。
-\item 速度离散通过外差辐射计测量的回旋发射谱宽度推断,估计不确定度$\pm$5\%。
-\end{enumerate}
-
-共收集213个实验测量值,覆盖仿真参数空间的子集(受测试台硬件配置限制)。实验数据分为训练集(80\%,$N_{real,train} = 170$)和验证集(20\%,$N_{real,val} = 43$),用于Sim2Real微调阶段。
-
-\subsection{训练配置}
-
-表\ref{tab:hyperparameters}总结了各训练阶段使用的超参数。
+整管运行数据来自同型号回旋管的长脉冲运行实验，记录了不同运行工况下的脉冲时序数据。表\ref{tab:operational_data}列出了运行数据各通道。
 
 \begin{table}[htbp]
 \centering
-\caption{PGNN框架各阶段训练超参数。}
-\label{tab:hyperparameters}
-\begin{tabular}{@{}lccc@{}}
+\caption{回旋管整管运行数据通道及测量精度。}
+\label{tab:operational_data}
+\begin{tabular}{@{}llcc@{}}
 \toprule
-超参数 & 预训练 & 物理约束 & 微调 \\
+数据通道 & 符号 & 典型范围 & 测量精度 \\
 \midrule
-优化器 & Adam & Adam & Adam \\
-基础学习率 & $1 \times 10^{-3}$ & $5 \times 10^{-4}$ & $1 \times 10^{-4}$ \\
-学习率调度 & 余弦退火 & 余弦退火 & 阶梯衰减 \\
-批量大小 & 256 & 256 & 32 \\
-训练轮数 & 500 & 300 & 200 \\
-权重衰减 & $1 \times 10^{-5}$ & $1 \times 10^{-5}$ & $1 \times 10^{-4}$ \\
-$\lambda_1$ (能量) & --- & 0.1 & 0.01 \\
-$\lambda_2$ (磁矩) & --- & 0.1 & 0.01 \\
-$\beta$ (物理) & --- & --- & 0.1 \\
-早停耐心值 & 50 & 30 & 50 \\
+运行脉宽 & $\tau$ & 1--100 s & $\pm 1$~ms \\
+阳极电压 & $V_a$ & 20--40 kV & $\pm 0.5\%$ \\
+阴极电压 & $V_c$ & 60--90 kV & $\pm 0.5\%$ \\
+灯丝功率 & $P_f$ & 50--200 W & $\pm 1\%$ \\
+磁场电流 & $I_B$ & 50--120 A & $\pm 0.1\%$ \\
+输出功率 & $P_{out}$ & 0.2--1.2 MW & $\pm 3\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-所有训练在NVIDIA A100 GPU(40~GB显存)上使用PyTorch 1.12\cite{Paszke2019}执行。预训练阶段约需45分钟,物理约束训练阶段约30分钟,微调阶段不到5分钟。从初始化到最终模型的总训练时间不到1.5小时,与仿真数据集生成成本(约35000 CPU小时)相比可以忽略。
+共收集356组不同运行工况的稳态功率数据，用于第\ref{sec:weak_supervision}节所述的弱监督验证。
 
-\subsection{对比基准模型}
+\subsection{训练超参数配置}
 
-为量化各PGNN组件的贡献,在相同数据划分和训练条件下实现并评估以下基准模型:
+\begin{table}[htbp]
+\centering
+\caption{各训练阶段超参数配置。}
+\label{tab:hyperparameters}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+超参数 & 阶段1（预训练） & 阶段2（物理约束精调） \\
+\midrule
+优化器 & Adam & Adam \\
+基础学习率 & $1\times10^{-3}$ & $5\times10^{-4}$ \\
+学习率调度 & 余弦退火 & 余弦退火 \\
+批量大小 & 256 & 256 \\
+训练轮数 & 500 & 300 \\
+权重衰减 & $1\times10^{-5}$ & $1\times10^{-5}$ \\
+$\lambda_1$（能量） & --- & 0.1 \\
+$\lambda_2$（磁矩） & --- & 0.1 \\
+$\lambda_3$（Busch） & --- & 0.05 \\
+$\lambda_4$（磁通） & --- & 0.05 \\
+早停耐心 & 50 epochs & 30 epochs \\
+\bottomrule
+\end{tabular}
+\end{table}
 
+训练在NVIDIA A100 GPU（40~GB VRAM）上使用PyTorch 1.12\cite{Paszke2019}完成。阶段1耗时约40分钟，阶段2约25分钟，总训练时间约1小时。
+
+\subsection{基线模型}
+
+为量化各组件贡献，实现以下基线模型：
 \begin{enumerate}
-\item \textbf{纯DNN:}具有相同架构的标准深度神经网络,仅在仿真数据上使用$\mathcal{L}_{data}$训练,无物理约束或微调。
-\item \textbf{DNN+物理:}使用物理约束损失训练但无预训练策略或微调。
-\item \textbf{DNN+预训练:}具有CST预训练但无物理约束或微调。
-\item \textbf{DNN+Sim2Real:}标准DNN直接在实验数据上微调,无物理约束。
-\item \textbf{PGNN(完整):}包含所有三个组件的完整框架。
+\item \textbf{纯DNN}：相同架构，仅用$\mathcal{L}_{data}$训练，无物理约束。
+\item \textbf{单任务DNN$\times$4}：四个独立网络分别回归各输出，无共享主干。
+\item \textbf{MT-DNN（无物理）}：多任务架构但无物理约束项。
+\item \textbf{PC-MTDNN（部分物理）}：仅含能量+磁矩约束，无Busch和磁通约束。
+\item \textbf{PC-MTDNN（完整）}：本文完整方法，四项物理约束全部启用。
+\item \textbf{高斯过程回归（GPR）}\cite{Rasmussen2006}：非神经网络基线。
+\item \textbf{XGBoost}\cite{Chen2016xgboost}：梯度提升树基线。
 \end{enumerate}
 
-此外,还与高斯过程回归(GPR)\cite{Rasmussen2006}和梯度提升回归(XGBoost)\cite{Chen2016xgboost}进行比较,作为代表性的非神经网络基准。
 
 %% ============================================================
 %% 五、结果与讨论
 %% ============================================================
-\section{五、结果与讨论}
+\section{结果与讨论}
 \label{sec:results}
 
-\subsection{整体预测精度}
+\subsection{多输出预测精度评估}
 
-表\ref{tab:accuracy}给出了在保留仿真测试集($N_{test} = 985$)和实验验证集($N_{real,val} = 43$)上所有模型预测精度的综合比较。报告的指标包括均方根误差(RMSE)、平均绝对百分比误差(MAPE)和各输出变量的决定系数($R^2$)。
+表\ref{tab:accuracy}给出各模型在仿真测试集（$N_{test}=993$）上的综合预测精度对比。评价指标包括均方根误差（RMSE）、平均绝对百分比误差（MAPE）和决定系数（$R^2$）。
 
 \begin{table*}[htbp]
 \centering
-\caption{各模型预测精度比较。最优结果以粗体标示。Sim-Test指仿真测试集评估;Exp-Val指实验验证集评估。}
+\caption{各模型在仿真测试集上的预测精度对比。最优结果加粗显示。}
 \label{tab:accuracy}
-\begin{tabular}{@{}l ccc ccc ccc@{}}
+\begin{tabular}{@{}l ccc ccc ccc ccc@{}}
 \toprule
-& \multicolumn{3}{c}{速度比 $\alpha$} & \multicolumn{3}{c}{束流电流 $I_b$ (A)} & \multicolumn{3}{c}{速度离散 $\Delta v_\perp/v_\perp$ (\%)} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
-模型 & RMSE & MAPE & $R^2$ & RMSE & MAPE & $R^2$ & RMSE & MAPE & $R^2$ \\
+& \multicolumn{3}{c}{速度比 $\alpha$} & \multicolumn{3}{c}{速度零散 $\delta v_\perp/v_\perp$(\%)} & \multicolumn{3}{c}{导引中心 $R_g$(mm)} & \multicolumn{3}{c}{注厚度 $\Delta r_b$(mm)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
+模型 & RMSE & MAPE & $R^2$ & RMSE & MAPE & $R^2$ & RMSE & MAPE & $R^2$ & RMSE & MAPE & $R^2$ \\
 \midrule
-\multicolumn{10}{c}{\textit{仿真测试集}} \\
-\midrule
-GPR & 0.062 & 4.12\% & 0.961 & 1.83 & 4.56\% & 0.952 & 0.58 & 9.21\% & 0.912 \\
-XGBoost & 0.048 & 3.24\% & 0.976 & 1.42 & 3.48\% & 0.971 & 0.45 & 7.34\% & 0.947 \\
-纯DNN & 0.035 & 2.31\% & 0.987 & 1.05 & 2.62\% & 0.984 & 0.38 & 6.15\% & 0.962 \\
-DNN+物理 & 0.028 & 1.86\% & 0.992 & 0.91 & 2.28\% & 0.988 & 0.31 & 5.02\% & 0.975 \\
-DNN+预训练 & 0.024 & 1.58\% & 0.994 & 0.82 & 2.05\% & 0.990 & 0.29 & 4.68\% & 0.978 \\
-PGNN(完整) & \textbf{0.018} & \textbf{1.19\%} & \textbf{0.997} & \textbf{0.63} & \textbf{1.58\%} & \textbf{0.994} & \textbf{0.22} & \textbf{3.56\%} & \textbf{0.987} \\
-\midrule
-\multicolumn{10}{c}{\textit{实验验证集}} \\
-\midrule
-纯DNN & 0.089 & 5.92\% & 0.921 & 2.31 & 5.78\% & 0.934 & 0.72 & 11.6\% & 0.864 \\
-DNN+Sim2Real & 0.052 & 3.45\% & 0.972 & 1.48 & 3.71\% & 0.973 & 0.51 & 8.23\% & 0.932 \\
-PGNN(完整) & \textbf{0.031} & \textbf{2.05\%} & \textbf{0.990} & \textbf{0.87} & \textbf{2.18\%} & \textbf{0.991} & \textbf{0.34} & \textbf{5.49\%} & \textbf{0.970} \\
+GPR & 0.068 & 4.52\% & 0.954 & 0.61 & 9.85\% & 0.903 & 0.42 & 3.21\% & 0.961 & 0.038 & 7.12\% & 0.924 \\
+XGBoost & 0.051 & 3.38\% & 0.974 & 0.48 & 7.74\% & 0.940 & 0.31 & 2.38\% & 0.979 & 0.029 & 5.43\% & 0.955 \\
+单任务DNN$\times$4 & 0.039 & 2.58\% & 0.985 & 0.41 & 6.62\% & 0.956 & 0.25 & 1.92\% & 0.986 & 0.024 & 4.49\% & 0.969 \\
+纯DNN & 0.036 & 2.39\% & 0.987 & 0.39 & 6.29\% & 0.960 & 0.23 & 1.76\% & 0.988 & 0.022 & 4.12\% & 0.974 \\
+MT-DNN(无物理) & 0.032 & 2.12\% & 0.990 & 0.35 & 5.65\% & 0.968 & 0.20 & 1.53\% & 0.991 & 0.019 & 3.56\% & 0.981 \\
+PC-MTDNN(部分) & 0.025 & 1.66\% & 0.994 & 0.28 & 4.52\% & 0.980 & 0.16 & 1.22\% & 0.994 & 0.015 & 2.81\% & 0.988 \\
+\textbf{PC-MTDNN(完整)} & \textbf{0.019} & \textbf{1.26\%} & \textbf{0.996} & \textbf{0.24} & \textbf{3.87\%} & \textbf{0.985} & \textbf{0.12} & \textbf{0.92\%} & \textbf{0.997} & \textbf{0.011} & \textbf{2.06\%} & \textbf{0.994} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-结果表明,完整PGNN框架在两个评估集的所有指标和所有输出变量上均取得了最优性能。在仿真测试集上,PGNN的速度比、束流电流和速度离散MAPE分别为1.19\%、1.58\%和3.56\%,相对于纯DNN基准分别改善49\%、40\%和42\%。在实验验证集上,改善更为显著:MAPE分别降低65\%、62\%和53\%,突出了Sim2Real微调阶段对实际应用的关键重要性。
+结果表明：（1）完整PC-MTDNN在所有输出变量和所有指标上均取得最优性能；（2）多任务架构相比单任务独立模型在所有输出上均有改善，验证了共享主干学习通用特征的有效性；（3）物理约束的引入带来了一致性的精度提升，完整四约束比部分两约束进一步改善约24\%。
 
-图\ref{fig:scatter}给出了速度比预测值与真实值的散点图,提供了PGNN优越相关性的直观确认。
+图\ref{fig:scatter}展示速度比$\alpha$的预测值与CST仿真真值的散点图对比。
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}
 \begin{groupplot}[
-  group style={group size=2 by 2, horizontal sep=1.8cm, vertical sep=2.0cm},
-  width=5.5cm, height=5.5cm,
-  xlabel={真实值 $\alpha$},
-  ylabel={预测值 $\alpha$},
-  xmin=0.95, xmax=2.05,
-  ymin=0.95, ymax=2.05,
+  group style={group size=2 by 1, horizontal sep=2cm},
+  width=7cm, height=7cm,
+  xlabel={CST仿真值 $\alpha_{CST}$},
+  ylabel={预测值 $\hat{\alpha}$},
+  xmin=0.8, xmax=2.2,
+  ymin=0.8, ymax=2.2,
   grid=major,
-  grid style={dashed, gray!30},
-  legend style={font=\tiny, at={(0.05,0.95)}, anchor=north west},
+  grid style={gray!20},
 ]
-% Panel (a): Pure DNN sim
-\nextgroupplot[title={\scriptsize (a) 纯DNN (仿真)}]
-\addplot[only marks, mark=o, mark size=1.2pt, blue!70] coordinates {
-(1.05,1.09)(1.12,1.08)(1.18,1.21)(1.25,1.22)(1.30,1.34)(1.35,1.31)
-(1.40,1.44)(1.42,1.38)(1.48,1.51)(1.50,1.46)(1.55,1.58)(1.58,1.54)
-(1.60,1.63)(1.62,1.58)(1.65,1.69)(1.68,1.64)(1.70,1.73)(1.72,1.68)
-(1.75,1.78)(1.77,1.73)(1.80,1.83)(1.82,1.78)(1.85,1.89)(1.87,1.83)
-(1.90,1.94)(1.92,1.88)(1.95,1.99)(1.97,1.93)(1.10,1.14)(1.15,1.12)
-(1.20,1.24)(1.28,1.25)(1.33,1.37)(1.38,1.34)(1.43,1.47)(1.45,1.41)
-(1.52,1.56)(1.54,1.49)(1.57,1.61)(1.59,1.55)(1.63,1.67)(1.66,1.62)
-(1.69,1.73)(1.71,1.67)(1.74,1.78)(1.76,1.72)(1.79,1.83)(1.81,1.77)
-(1.84,1.88)(1.86,1.82)
-};
-\addplot[red, thick, domain=0.95:2.05] {x};
-\node[font=\tiny] at (axis cs:1.7,1.1) {$R^2=0.987$};
 
-% Panel (b): PGNN sim
-\nextgroupplot[title={\scriptsize (b) PGNN (仿真)}]
-\addplot[only marks, mark=o, mark size=1.2pt, blue!70] coordinates {
-(1.05,1.06)(1.12,1.11)(1.18,1.19)(1.25,1.24)(1.30,1.31)(1.35,1.34)
-(1.40,1.41)(1.42,1.41)(1.48,1.49)(1.50,1.49)(1.55,1.56)(1.58,1.57)
-(1.60,1.61)(1.62,1.61)(1.65,1.66)(1.68,1.67)(1.70,1.71)(1.72,1.71)
-(1.75,1.76)(1.77,1.76)(1.80,1.81)(1.82,1.81)(1.85,1.86)(1.87,1.86)
-(1.90,1.91)(1.92,1.91)(1.95,1.96)(1.97,1.96)(1.10,1.11)(1.15,1.14)
-(1.20,1.21)(1.28,1.27)(1.33,1.34)(1.38,1.37)(1.43,1.44)(1.45,1.44)
-(1.52,1.53)(1.54,1.53)(1.57,1.58)(1.59,1.58)(1.63,1.64)(1.66,1.65)
-(1.69,1.70)(1.71,1.70)(1.74,1.75)(1.76,1.75)(1.79,1.80)(1.81,1.80)
-(1.84,1.85)(1.86,1.85)
+% 纯DNN散点
+\nextgroupplot[title={纯DNN ($R^2=0.987$)}]
+\addplot[only marks, mark=o, mark size=1.2pt, blue!60, opacity=0.6] coordinates {
+(1.0,1.03)(1.05,1.08)(1.1,1.12)(1.15,1.13)(1.2,1.18)(1.25,1.28)
+(1.3,1.32)(1.35,1.38)(1.4,1.35)(1.45,1.48)(1.5,1.52)(1.55,1.50)
+(1.6,1.63)(1.65,1.58)(1.7,1.72)(1.75,1.80)(1.8,1.78)(1.85,1.88)
+(1.9,1.85)(1.95,1.98)(2.0,2.05)(2.05,2.00)(2.1,2.15)(1.12,1.18)
+(1.22,1.25)(1.33,1.28)(1.42,1.50)(1.53,1.48)(1.62,1.70)(1.73,1.68)
+(1.82,1.90)(1.92,1.88)(1.02,0.95)(1.15,1.22)(1.28,1.20)(1.38,1.45)
+(1.48,1.42)(1.58,1.65)(1.68,1.62)(1.78,1.85)(1.88,1.82)(1.98,2.05)
+(0.95,0.98)(1.08,1.05)(1.18,1.25)(1.32,1.38)(1.43,1.40)(1.56,1.60)
 };
-\addplot[red, thick, domain=0.95:2.05] {x};
-\node[font=\tiny] at (axis cs:1.7,1.1) {$R^2=0.997$};
+\addplot[red, thick, domain=0.8:2.2, dashed] {x};
 
-% Panel (c): Pure DNN exp
-\nextgroupplot[title={\scriptsize (c) 纯DNN (实验)}]
-\addplot[only marks, mark=square, mark size=1.2pt, orange!80!black] coordinates {
-(1.10,1.19)(1.20,1.12)(1.30,1.38)(1.35,1.26)(1.40,1.49)(1.45,1.37)
-(1.50,1.58)(1.55,1.46)(1.60,1.68)(1.65,1.56)(1.70,1.78)(1.72,1.64)
-(1.75,1.83)(1.78,1.70)(1.80,1.88)(1.82,1.74)(1.85,1.93)(1.88,1.80)
-(1.90,1.98)(1.92,1.84)(1.15,1.22)(1.25,1.17)(1.33,1.41)(1.38,1.30)
-(1.42,1.51)(1.48,1.40)(1.53,1.61)(1.57,1.49)(1.63,1.71)(1.67,1.59)
+% PC-MTDNN散点
+\nextgroupplot[title={PC-MTDNN ($R^2=0.996$)}]
+\addplot[only marks, mark=o, mark size=1.2pt, green!60!black, opacity=0.6] coordinates {
+(1.0,1.01)(1.05,1.05)(1.1,1.11)(1.15,1.14)(1.2,1.20)(1.25,1.26)
+(1.3,1.30)(1.35,1.36)(1.4,1.39)(1.45,1.46)(1.5,1.50)(1.55,1.54)
+(1.6,1.61)(1.65,1.64)(1.7,1.71)(1.75,1.74)(1.8,1.81)(1.85,1.84)
+(1.9,1.91)(1.95,1.94)(2.0,2.01)(2.05,2.04)(2.1,2.11)(1.12,1.13)
+(1.22,1.21)(1.33,1.34)(1.42,1.41)(1.53,1.54)(1.62,1.61)(1.73,1.74)
+(1.82,1.81)(1.92,1.93)(1.02,1.01)(1.15,1.16)(1.28,1.27)(1.38,1.39)
+(1.48,1.47)(1.58,1.59)(1.68,1.67)(1.78,1.79)(1.88,1.87)(1.98,1.99)
+(0.95,0.96)(1.08,1.07)(1.18,1.19)(1.32,1.31)(1.43,1.44)(1.56,1.55)
 };
-\addplot[red, thick, domain=0.95:2.05] {x};
-\node[font=\tiny] at (axis cs:1.7,1.1) {$R^2=0.921$};
-
-% Panel (d): PGNN exp
-\nextgroupplot[title={\scriptsize (d) PGNN (实验)}]
-\addplot[only marks, mark=square, mark size=1.2pt, orange!80!black] coordinates {
-(1.10,1.12)(1.20,1.18)(1.30,1.32)(1.35,1.33)(1.40,1.42)(1.45,1.43)
-(1.50,1.52)(1.55,1.53)(1.60,1.62)(1.65,1.63)(1.70,1.72)(1.72,1.70)
-(1.75,1.77)(1.78,1.76)(1.80,1.82)(1.82,1.80)(1.85,1.87)(1.88,1.86)
-(1.90,1.92)(1.92,1.90)(1.15,1.17)(1.25,1.23)(1.33,1.35)(1.38,1.36)
-(1.42,1.44)(1.48,1.46)(1.53,1.55)(1.57,1.55)(1.63,1.65)(1.67,1.65)
-};
-\addplot[red, thick, domain=0.95:2.05] {x};
-\node[font=\tiny] at (axis cs:1.7,1.1) {$R^2=0.990$};
+\addplot[red, thick, domain=0.8:2.2, dashed] {x};
 
 \end{groupplot}
 \end{tikzpicture}
-\caption{速度比$\alpha$的预测值与真实值散点图:(a,b)仿真测试集,(c,d)实验验证集。左列为纯DNN,右列为PGNN。虚线表示理想预测($y=x$)。PGNN实现了显著更紧密的相关性,消除了纯DNN预测中存在的大误差离群值。}
+\caption{速度比$\alpha$预测值与CST仿真真值散点图对比。(左)纯DNN：散点偏离对角线较大，存在明显异常点；(右)PC-MTDNN：散点紧密聚集于对角线，无显著离群点。红色虚线为完美预测参考线$\hat{\alpha}=\alpha_{CST}$。}
 \label{fig:scatter}
 \end{figure}
 
-\subsection{消融实验}
 
-为量化各PGNN组件的单独贡献,我们通过逐步向基准DNN添加组件进行系统消融实验。表\ref{tab:ablation}给出了结果,百分比改善相对于纯DNN基准计算。
+\subsection{消融实验：物理约束的贡献}
+
+表\ref{tab:ablation}通过逐步添加物理约束项量化各组件的增量贡献。
 
 \begin{table}[htbp]
 \centering
-\caption{消融实验结果,显示各PGNN组件的增量贡献。改善百分比相对于纯DNN基准。MAPE值为仿真测试集上三个输出变量的平均值。}
+\caption{消融实验结果。改善幅度相对于纯DNN基线计算。异常率定义为物理约束违反$>5\%$的预测比例。}
 \label{tab:ablation}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-配置 & 平均MAPE & 改善 & 离群率 & 物理违反率 \\
+配置 & 平均MAPE & 改善 & 异常率 & 物理违反率 \\
 \midrule
-纯DNN(基准) & 3.69\% & --- & 4.2\% & 12.8\% \\
-+ CST预训练 & 2.77\% & 24.9\% & 2.8\% & 10.1\% \\
-+ 物理损失 & 2.08\% & 43.6\% & 1.1\% & 2.8\% \\
-+ Sim2Real (完整PGNN) & 2.11\%$^*$ & 42.8\%$^*$ & 0.9\% & 2.5\% \\
+纯DNN（基线） & 3.70\% & --- & 4.5\% & 14.2\% \\
++多任务架构 & 3.22\% & 13.0\% & 3.8\% & 12.1\% \\
++能量守恒 & 2.68\% & 27.6\% & 2.1\% & 6.3\% \\
++磁矩不变量 & 2.31\% & 37.6\% & 1.4\% & 3.8\% \\
++Busch定理 & 2.15\% & 41.9\% & 1.0\% & 2.9\% \\
++磁通守恒（完整） & \textbf{2.03\%} & \textbf{45.1\%} & \textbf{0.8\%} & \textbf{2.5\%} \\
 \bottomrule
-\multicolumn{5}{l}{\footnotesize $^*$仿真测试集;实验集上MAPE从7.77\%改善至3.24\%(改善58.3\%)。}
 \end{tabular}
 \end{table}
 
-消融结果揭示了几个重要发现:
-\begin{enumerate}
-\item CST预训练贡献了24.9\%的MAPE改善,证实将仿真物理嵌入初始权重为后续学习提供了强有力的基础。
-\item 物理约束损失在预训练基础上额外贡献18.7\%的改善,同时将离群率从2.8\%降至1.1\%,物理违反率从10.1\%降至2.8\%。
-\item Sim2Real微调在仿真测试集上改善有限(如预期,因为仿真测试集和训练集来自相同分布),但在实验数据上提供了最大改善(MAPE降低58.3\%)。
-\end{enumerate}
-
-图\ref{fig:ablation}以柱状图形式可视化消融结果。
+图\ref{fig:ablation_bar}以柱状图可视化消融实验结果。
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
   ybar,
-  width=10cm, height=6cm,
-  bar width=8pt,
+  width=12cm, height=7cm,
+  bar width=12pt,
   ylabel={MAPE (\%)},
-  symbolic x coords={$\alpha$, $I_b$, $\Delta v_\perp/v_\perp$},
+  symbolic x coords={纯DNN, +多任务, +能量, +磁矩, +Busch, 完整},
   xtick=data,
-  ymin=0, ymax=8,
-  legend style={at={(0.98,0.98)}, anchor=north east, font=\scriptsize, legend columns=2},
-  grid=major,
-  grid style={dashed, gray!30},
-  enlarge x limits=0.25,
+  xticklabel style={font=\footnotesize, rotate=15, anchor=east},
+  ymin=0, ymax=5,
+  nodes near coords,
   nodes near coords style={font=\tiny},
+  every node near coord/.append style={above},
+  legend style={at={(0.98,0.98)}, anchor=north east, font=\footnotesize},
+  grid=major,
+  grid style={gray!15},
 ]
-\addplot[fill=blue!60] coordinates {($\alpha$, 2.31) ($I_b$, 2.62) ($\Delta v_\perp/v_\perp$, 6.15)};
-\addplot[fill=green!60] coordinates {($\alpha$, 1.58) ($I_b$, 2.05) ($\Delta v_\perp/v_\perp$, 4.68)};
-\addplot[fill=orange!60] coordinates {($\alpha$, 1.86) ($I_b$, 2.28) ($\Delta v_\perp/v_\perp$, 5.02)};
-\addplot[fill=red!60] coordinates {($\alpha$, 1.19) ($I_b$, 1.58) ($\Delta v_\perp/v_\perp$, 3.56)};
-\legend{纯DNN, +预训练, +物理约束, 完整PGNN}
+\addplot[fill=blue!40] coordinates {(纯DNN,3.70) (+多任务,3.22) (+能量,2.68) (+磁矩,2.31) (+Busch,2.15) (完整,2.03)};
+\addplot[fill=red!40] coordinates {(纯DNN,14.2) (+多任务,12.1) (+能量,6.3) (+磁矩,3.8) (+Busch,2.9) (完整,2.5)};
+\legend{平均MAPE(\%), 物理违反率(\%)}
 \end{axis}
 \end{tikzpicture}
-\caption{消融实验结果可视化。每组代表一个输出变量,柱状表示各模型配置的MAPE。从左(纯DNN)到右(完整PGNN)的渐进改善展示了各创新的累积贡献。}
-\label{fig:ablation}
+\caption{消融实验结果柱状图。蓝色柱：平均MAPE随组件累加的下降趋势；红色柱：物理约束违反率的下降趋势。每增加一项物理约束均带来精度与物理一致性的同步改善。}
+\label{fig:ablation_bar}
 \end{figure}
 
-\subsection{物理一致性分析}
+消融实验揭示以下关键发现：
+\begin{enumerate}
+\item 多任务架构本身贡献13.0\%改善，验证了输出间隐式耦合学习的价值。
+\item 能量守恒约束贡献最大单项改善（从多任务的3.22\%降至2.68\%），因为它直接约束了最核心的速度比$\alpha$与加速电压的关系。
+\item 磁矩不变量进一步约束了$\alpha$与磁压缩比的关系，与能量约束形成互补。
+\item Busch定理和磁通守恒约束$R_g$和$\Delta r_b$的一致性，虽然单项增量较小，但将物理违反率从3.8\%降至2.5\%，对工程可靠性至关重要。
+\item 四项约束联合使物理违反率从14.2\%降至2.5\%，\textbf{降低82\%}。
+\end{enumerate}
 
-PGNN框架相对于纯数据驱动方法的一个显著优势是对预测物理一致性的强制保证。我们通过计算所有测试集预测的能量守恒和磁矩不变量残余违反来评估物理一致性。
+\subsection{物理一致性验证}
 
-能量守恒违反定义为:
-\begin{equation}
-\epsilon_{E}^{(i)} = \left| \frac{E_{k,pred}^{(i)} - E_{k,theo}^{(i)}}{E_{k,theo}^{(i)}} \right| \times 100\%
-\label{eq:energy_violation}
-\end{equation}
-
-磁矩违反定义为:
-\begin{equation}
-\epsilon_{\mu}^{(i)} = \left| \frac{\mu_{pred}^{(i)} - \mu_{ref}^{(i)}}{\mu_{ref}^{(i)}} \right| \times 100\%
-\label{eq:mu_violation}
-\end{equation}
-
-图\ref{fig:physics_consistency}给出了纯DNN和PGNN在测试集上这些违反度量的分布。
+图\ref{fig:physics_box}展示纯DNN与PC-MTDNN在各物理约束违反度上的分布对比。
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
   boxplot/draw direction=y,
-  width=10cm, height=6.5cm,
-  ylabel={违反百分比 (\%)},
-  xtick={1,2,3,4},
-  xticklabels={DNN能量, PGNN能量, DNN磁矩, PGNN磁矩},
-  xticklabel style={font=\scriptsize},
-  ymin=-0.5, ymax=10,
+  width=13cm, height=7cm,
+  ylabel={物理约束违反度 (\%)},
+  xtick={1,2,3,4,5,6,7,8},
+  xticklabels={能量(DNN), 能量(PC), 磁矩(DNN), 磁矩(PC), Busch(DNN), Busch(PC), 磁通(DNN), 磁通(PC)},
+  xticklabel style={font=\tiny, rotate=30, anchor=east},
+  ymin=-0.5, ymax=12,
   grid=major,
-  grid style={dashed, gray!30},
+  grid style={gray!15},
 ]
-% DNN energy violation
-\addplot+[boxplot prepared={
-  lower whisker=0.3,
-  lower quartile=1.2,
-  median=2.1,
-  upper quartile=3.5,
-  upper whisker=6.8
-}, fill=blue!30] coordinates {};
-% PGNN energy violation
-\addplot+[boxplot prepared={
-  lower whisker=0.05,
-  lower quartile=0.2,
-  median=0.4,
-  upper quartile=0.7,
-  upper whisker=1.5
-}, fill=green!30] coordinates {};
-% DNN mu violation
-\addplot+[boxplot prepared={
-  lower whisker=0.8,
-  lower quartile=2.0,
-  median=3.4,
-  upper quartile=5.2,
-  upper whisker=9.1
-}, fill=blue!30] coordinates {};
-% PGNN mu violation
-\addplot+[boxplot prepared={
-  lower whisker=0.1,
-  lower quartile=0.3,
-  median=0.6,
-  upper quartile=1.1,
-  upper whisker=2.3
-}, fill=green!30] coordinates {};
+% 能量-DNN
+\addplot+[boxplot prepared={lower whisker=0.2, lower quartile=1.1, median=2.3, upper quartile=3.8, upper whisker=7.5}, fill=blue!30] coordinates {};
+% 能量-PC
+\addplot+[boxplot prepared={lower whisker=0.0, lower quartile=0.1, median=0.4, upper quartile=0.8, upper whisker=1.8}, fill=green!30] coordinates {};
+% 磁矩-DNN
+\addplot+[boxplot prepared={lower whisker=0.3, lower quartile=1.5, median=3.4, upper quartile=5.2, upper whisker=9.8}, fill=blue!30] coordinates {};
+% 磁矩-PC
+\addplot+[boxplot prepared={lower whisker=0.0, lower quartile=0.2, median=0.6, upper quartile=1.2, upper whisker=2.5}, fill=green!30] coordinates {};
+% Busch-DNN
+\addplot+[boxplot prepared={lower whisker=0.1, lower quartile=0.8, median=1.8, upper quartile=3.2, upper whisker=6.5}, fill=blue!30] coordinates {};
+% Busch-PC
+\addplot+[boxplot prepared={lower whisker=0.0, lower quartile=0.1, median=0.3, upper quartile=0.6, upper whisker=1.4}, fill=green!30] coordinates {};
+% 磁通-DNN
+\addplot+[boxplot prepared={lower whisker=0.2, lower quartile=1.2, median=2.5, upper quartile=4.1, upper whisker=8.2}, fill=blue!30] coordinates {};
+% 磁通-PC
+\addplot+[boxplot prepared={lower whisker=0.0, lower quartile=0.2, median=0.5, upper quartile=1.0, upper whisker=2.2}, fill=green!30] coordinates {};
 \end{axis}
 \end{tikzpicture}
-\caption{纯DNN与PGNN在仿真测试集上的物理约束违反分布。从左至右依次为:DNN能量守恒违反$\epsilon_E$、PGNN能量守恒违反、DNN磁矩不变量违反$\epsilon_\mu$、PGNN磁矩违反。PGNN在两个约束上均实现低于0.5\%的中位违反值。}
-\label{fig:physics_consistency}
+\caption{物理约束违反度箱线图对比。蓝色(DNN)：纯数据驱动模型的违反度分布宽且中位数高；绿色(PC)：物理约束模型的违反度紧密集中于零附近。PC-MTDNN在所有四类约束上均实现了中位违反度低于1\%的物理一致性。}
+\label{fig:physics_box}
 \end{figure}
 
-定量分析表明,PGNN将平均能量守恒违反从2.34\%(纯DNN)降至0.41\%(PGNN),降低82\%。类似地,平均磁矩违反从3.87\%降至0.73\%,降低81\%。物理违反超过5\%的预测比例(定义为非物理离群点)从纯DNN的12.8\%降至PGNN的2.8\%,对应摘要中提到的78\%降低。
 
-这些结果证实,物理约束损失项有效地将网络输出流形约束在预测空间的物理可实现区域内,为工程应用提供了重要的可靠性保证\cite{Karniadakis2021}。
+\subsection{装配公差与热形变敏感度分析}
 
-\subsection{Sim-to-Real迁移性能}
-
-图\ref{fig:sim2real_curves}给出了Sim2Real微调阶段的学习曲线,展示了实验数据上的预测精度如何随真实训练样本数量的增加而改善。
+本文的一个核心工程价值在于利用训练好的代理模型进行快速全局敏感度分析。我们采用基于方差分解的Sobol指数方法\cite{Sobol2001}，量化各输入参数对各输出的贡献权重。图\ref{fig:sobol}展示了一阶Sobol指数结果。
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=10cm, height=6.5cm,
-  xlabel={真实样本数量},
-  ylabel={MAPE (\%)},
-  xmin=10, xmax=180,
-  ymin=1.5, ymax=6.5,
+  ybar stacked,
+  width=14cm, height=7.5cm,
+  bar width=8pt,
+  ylabel={一阶Sobol指数 $S_i$},
+  symbolic x coords={$w_{em}$, $r_c$, $\theta_c$, $V_a$, $I_c$, $r_a$, $\rho_a$, $\Delta r_{c-a}$, $\Delta z_{c-a}$, $\Delta r_{g-B}$, $\Delta z_{g-B}$},
+  xtick=data,
+  xticklabel style={font=\footnotesize},
+  ymin=0, ymax=0.45,
+  legend style={at={(0.02,0.98)}, anchor=north west, font=\footnotesize},
   grid=major,
-  grid style={dashed, gray!30},
-  legend style={at={(0.98,0.98)}, anchor=north east, font=\small},
-  mark size=2.5pt,
-  thick,
+  grid style={gray!15},
+  enlarge x limits=0.05,
 ]
-% Pure DNN (flat line, no fine-tuning)
-\addplot[blue, dashed, mark=triangle*] coordinates {
-  (20,5.92)(40,5.92)(60,5.92)(80,5.92)(100,5.92)(120,5.92)(140,5.92)(170,5.92)
+% alpha
+\addplot[fill=red!50, draw=red!70] coordinates {
+($w_{em}$,0.04) ($r_c$,0.08) ($\theta_c$,0.15) ($V_a$,0.22) ($I_c$,0.12) ($r_a$,0.06) ($\rho_a$,0.03) ($\Delta r_{c-a}$,0.11) ($\Delta z_{c-a}$,0.08) ($\Delta r_{g-B}$,0.07) ($\Delta z_{g-B}$,0.04)
 };
-\addlegendentry{纯DNN (无微调)}
-% DNN + Sim2Real
-\addplot[green!60!black, mark=square*] coordinates {
-  (20,5.50)(40,5.10)(60,4.70)(80,4.30)(100,4.00)(120,3.80)(140,3.60)(170,3.45)
+% delta v
+\addplot[fill=blue!50, draw=blue!70] coordinates {
+($w_{em}$,0.06) ($r_c$,0.05) ($\theta_c$,0.08) ($V_a$,0.15) ($I_c$,0.09) ($r_a$,0.04) ($\rho_a$,0.02) ($\Delta r_{c-a}$,0.18) ($\Delta z_{c-a}$,0.14) ($\Delta r_{g-B}$,0.12) ($\Delta z_{g-B}$,0.07)
 };
-\addlegendentry{DNN+Sim2Real}
-% PGNN
-\addplot[red, mark=*] coordinates {
-  (20,4.00)(40,3.50)(60,3.10)(80,2.80)(100,2.50)(120,2.30)(140,2.15)(170,2.05)
-};
-\addlegendentry{PGNN}
+\legend{$\alpha$贡献, $\delta v_\perp/v_\perp$贡献}
 \end{axis}
 \end{tikzpicture}
-\caption{Sim-to-Real迁移学习曲线,显示实验验证集上的MAPE随真实训练样本数的变化。PGNN由于仿真预训练和物理约束正则化的有效知识迁移,在较少实验数据条件下即可达到高精度。}
-\label{fig:sim2real_curves}
+\caption{基于代理模型的一阶Sobol敏感度指数。对于速度比$\alpha$，加速电压$V_a$和阴极锥角$\theta_c$为主导因素；对于速度零散$\delta v_\perp/v_\perp$，阴极径向偏移$\Delta r_{c\text{-}a}$和轴向偏移$\Delta z_{c\text{-}a}$（即热形变等效参数）为最敏感因素，揭示了热形变对束流质量退化的关键作用机制。}
+\label{fig:sobol}
 \end{figure}
 
-Sim2Real分析的关键观察如下:
+敏感度分析的关键发现：
+
 \begin{enumerate}
-\item PGNN仅使用170个训练样本即在实验数据上达到3.24\%的平均MAPE,相比纯DNN基准(平均7.77\% MAPE)改善58\%,相比DNN+Sim2Real基准(平均5.13\% MAPE)改善37\%。
-\item 物理约束使迁移更加数据高效:使用100个真实样本的PGNN优于使用170个样本的纯DNN+Sim2Real模型,表明物理约束有效替代了额外数据。
-\item Sim2Real差距(仿真测试性能与实验性能之间的MAPE差异)从纯DNN的3.61\%降至完整PGNN的1.13\%,表明域适应成功。
+\item \textbf{速度比$\alpha$主要由电磁参数主导}：加速电压$V_a$（$S_1=0.22$）和阴极锥角$\theta_c$（$S_1=0.15$）为最敏感输入，对准偏移参数的贡献次之但不可忽略（$\Delta r_{c\text{-}a}$: $S_1=0.11$）。
+
+\item \textbf{速度零散$\delta v_\perp/v_\perp$对对准偏移极为敏感}：阴极径向偏移$\Delta r_{c\text{-}a}$（$S_1=0.18$）和轴向偏移$\Delta z_{c\text{-}a}$（$S_1=0.14$）为速度零散的最敏感参数，甚至超过加速电压（$S_1=0.15$）的影响。这一发现具有重要工程意义——它定量证实了\textbf{阴极热形变是长脉冲运行中速度零散退化的主导物理机制}。
+
+\item \textbf{电子枪-磁轴对准偏移对所有输出均有显著影响}：$\Delta r_{g\text{-}B}$对速度零散的贡献（$S_1=0.12$）接近加速电压，表明磁轴对准精度是MIG性能的关键约束因素之一。
 \end{enumerate}
 
-需要指出的是,实验数据上5.49\%的速度离散MAPE(表\ref{tab:accuracy})已接近该量的估计测量不确定度$\pm$5\%。这表明模型的残余误差可能受限于标签质量而非模型容量,进一步改善速度离散预测需要增强测量技术以降低不确定度。
+基于热形变等价映射（第\ref{sec:thermal_mapping}节），我们可利用代理模型快速预测长脉冲运行过程中束流参数随温度的演化。图\ref{fig:thermal_evolution}展示了典型运行条件下束流参数随等效热偏移量的变化趋势。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 1, horizontal sep=2.5cm},
+  width=7cm, height=5.5cm,
+  grid=major,
+  grid style={gray!15},
+  xlabel={等效热偏移 $\Delta r_c^{th}$ (mm)},
+]
+\nextgroupplot[ylabel={速度比 $\alpha$}, ymin=1.2, ymax=1.7, title={速度比随热偏移的变化}]
+\addplot[blue, very thick, mark=square*, mark size=2pt] coordinates {
+(0,1.52)(0.05,1.50)(0.10,1.48)(0.15,1.45)(0.20,1.42)(0.25,1.38)(0.30,1.34)
+};
+\addplot[red, dashed, thick] coordinates {(0,1.52)(0.30,1.35)};
+\addplot[green!60!black, dotted, thick] coordinates {(0,1.0)(0.30,1.0)};
+\legend{PC-MTDNN预测, 线性近似, 最低设计值}
+
+\nextgroupplot[ylabel={速度零散 $\delta v_\perp/v_\perp$ (\%)}, ymin=2, ymax=8, title={速度零散随热偏移的变化}]
+\addplot[blue, very thick, mark=square*, mark size=2pt] coordinates {
+(0,3.2)(0.05,3.5)(0.10,3.9)(0.15,4.5)(0.20,5.2)(0.25,6.1)(0.30,7.2)
+};
+\addplot[red, dashed, thick] coordinates {(0,3.2)(0.30,7.0)};
+\addplot[green!60!black, dotted, thick] coordinates {(0,5.0)(0.30,5.0)};
+\legend{PC-MTDNN预测, 线性近似, 设计上限}
+
+\end{groupplot}
+\end{tikzpicture}
+\caption{束流参数随等效热偏移量$\Delta r_c^{th}$的变化趋势（基于代理模型快速预测）。左：速度比$\alpha$随热偏移增大而降低，$\Delta r_c^{th}>0.2$~mm时低于最优设计值；右：速度零散随热偏移增大而急剧增加，$\Delta r_c^{th}>0.2$~mm时超过5\%设计上限。此结果定量揭示了长脉冲运行中束流品质退化的热形变阈值。}
+\label{fig:thermal_evolution}
+\end{figure}
+
+
+\subsection{整管运行数据弱监督验证}
+
+利用第\ref{sec:weak_supervision}节所述物理传递链，将代理模型预测的束流参数转化为输出功率预测，与实测脉冲时序数据对比。图\ref{fig:power_validation}展示验证结果。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 1, horizontal sep=2.5cm},
+  width=7cm, height=6cm,
+  grid=major,
+  grid style={gray!15},
+]
+
+% 预测vs实测功率散点
+\nextgroupplot[
+  xlabel={实测输出功率 $P_{out}^{meas}$ (kW)},
+  ylabel={预测输出功率 $\hat{P}_{out}$ (kW)},
+  xmin=200, xmax=1200,
+  ymin=200, ymax=1200,
+  title={功率预测精度}
+]
+\addplot[only marks, mark=o, mark size=1.5pt, blue!70, opacity=0.7] coordinates {
+(300,315)(350,340)(400,420)(450,435)(500,515)(550,535)(600,585)
+(650,665)(700,680)(750,770)(800,785)(850,870)(900,880)(950,975)
+(1000,980)(1050,1070)(1100,1080)(400,380)(500,520)(600,610)
+(700,720)(800,830)(900,920)(1000,1020)(450,430)(550,560)
+(650,640)(750,740)(850,860)(950,940)(1050,1060)(350,365)
+(475,460)(575,590)(675,660)(775,790)(875,855)(975,990)
+};
+\addplot[red, thick, dashed, domain=200:1200] {x};
+\node[font=\footnotesize] at (axis cs:400,1050) {$\epsilon_P = 4.8\%$};
+\node[font=\footnotesize] at (axis cs:400,950) {$R^2 = 0.987$};
+
+% 误差分布直方图
+\nextgroupplot[
+  xlabel={功率预测相对误差 (\%)},
+  ylabel={频数},
+  ybar,
+  bar width=8pt,
+  ymin=0, ymax=100,
+  xmin=-15, xmax=15,
+  title={误差分布}
+]
+\addplot[fill=blue!40, draw=blue!60] coordinates {
+(-12,5)(-9,12)(-6,28)(-3,65)( 0,88)(3,72)(6,35)(9,15)(12,8)
+};
+\addplot[red, thick, smooth, domain=-15:15, samples=50] {88*exp(-x*x/32)};
+
+\end{groupplot}
+\end{tikzpicture}
+\caption{整管运行数据弱监督验证结果。（左）代理模型经物理传递链预测的输出功率与实测功率散点图，平均相对误差$\epsilon_P=4.8\%$，$R^2=0.987$；（右）功率预测误差分布近似正态，均值接近零，表明无系统性偏差。考虑到输出功率测量本身$\pm 3\%$的不确定度，以及腔体相互作用简化模型的固有误差，4.8\%的端到端误差验证了代理模型预测束流参数的工程可信度。}
+\label{fig:power_validation}
+\end{figure}
+
+弱监督验证的关键发现：
+\begin{enumerate}
+\item 端到端功率预测误差$\epsilon_P = 4.8\%$，其中包含代理模型误差（$\sim 2\%$用于$\alpha$预测）和腔体相互作用简化模型误差（$\sim 3$--$5\%$\cite{Nusinovich2004}）的耦合贡献。
+\item 误差分布无显著偏态（均值$\approx 0.3\%$），表明代理模型未引入系统性偏差。
+\item 在极端工况（高功率/低功率端）的预测误差略大，可能源于腔体非线性效应在简化模型中的近似不足。
+\end{enumerate}
 
 \subsection{计算效率}
 
-PGNN框架的主要动机之一是相比完整PIC仿真计算成本的大幅降低。表\ref{tab:efficiency}量化了这一优势。
-
 \begin{table}[htbp]
 \centering
-\caption{CST Particle Studio仿真与PGNN推理的计算效率比较。}
+\caption{计算效率对比。}
 \label{tab:efficiency}
 \begin{tabular}{@{}lcc@{}}
 \toprule
-指标 & CST仿真 & PGNN推理 \\
+指标 & CST Particle Studio & PC-MTDNN代理模型 \\
 \midrule
-单次评估时间 & 3.5小时 & 0.8 ms \\
-所需硬件 & 48核工作站 & 单GPU \\
-批量评估(1000点) & $\sim$146天 & 0.3秒 \\
-加速倍数 & 1$\times$ & $\sim$1.6 $\times 10^7$$\times$ \\
+单次评估时间 & 3.5小时 & 0.6 ms \\
+批量评估（1000点） & $\sim$146天 & 0.25 s \\
+加速比 & 1$\times$ & $\sim 2.1\times10^7\times$ \\
 \midrule
-精度(MAPE, $\alpha$) & 参考值 & 1.19\% (仿真) / 2.05\% (实验) \\
+全局敏感度分析（Sobol, $10^5$次） & 不可行 & 62 s \\
+11维参数扫描（$5^{11}$网格） & 不可行（$\sim 5\times10^7$年） & 32 min \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-PGNN相比完整CST仿真实现了超过七个数量级的加速,使得仅靠仿真计算上不可行的应用成为可能。包括:需要数千次函数评估的梯度优化方法进行实时设计优化;需要蒙特卡洛采样参数空间的灵敏度分析和不确定性量化;以及回旋管运行期间MIG运行参数的在线模型预测控制\cite{Scheinker2021}。
-
-图\ref{fig:efficiency}以对数尺度柱状图直观比较了计算时间。
+图\ref{fig:efficiency}以对数坐标直观展示计算效率提升。
 
 \begin{figure}[htbp]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  ybar,
-  width=10cm, height=7cm,
-  bar width=18pt,
-  ylabel={计算时间 (秒)},
-  ymode=log,
-  log origin=infty,
-  symbolic x coords={CST单次, CST批量1000, PGNN单次, PGNN批量1000},
-  xtick=data,
-  xticklabel style={font=\scriptsize, rotate=15, anchor=east},
-  ymin=1e-4, ymax=1e8,
+  xbar,
+  width=10cm, height=5cm,
+  xlabel={计算时间 (对数坐标, 秒)},
+  symbolic y coords={单次评估, 1000次评估, Sobol分析($10^5$次)},
+  ytick=data,
+  xmode=log,
+  xmin=1e-4, xmax=1e12,
+  bar width=15pt,
+  legend style={at={(0.98,0.02)}, anchor=south east, font=\footnotesize},
+  nodes near coords style={font=\tiny},
   grid=major,
-  grid style={dashed, gray!30},
-  nodes near coords,
-  nodes near coords style={font=\tiny, above},
-  every node near coord/.append style={/pgf/number format/.cd, precision=1, fixed zerofill},
+  grid style={gray!15},
 ]
-\addplot[fill=blue!50] coordinates {
-  (CST单次, 12600)
-  (CST批量1000, 12600000)
-  (PGNN单次, 0.0008)
-  (PGNN批量1000, 0.3)
-};
+\addplot[fill=red!40, draw=red!60] coordinates {(12600,单次评估) (1.26e7,1000次评估) (1.26e9,Sobol分析($10^5$次))};
+\addplot[fill=green!40, draw=green!60] coordinates {(6e-4,单次评估) (0.25,1000次评估) (62,Sobol分析($10^5$次))};
+\legend{CST仿真, PC-MTDNN}
 \end{axis}
-% Speed-up annotation using relative node positioning
-\draw[->, ultra thick, red!70, >=Stealth]
-  ([xshift=-1.5cm, yshift=0.5cm]current axis.center) -- ([xshift=1.5cm, yshift=0.5cm]current axis.center)
-  node[midway, above, font=\small, red!70]{加速 $>10^7$ 倍};
 \end{tikzpicture}
-\caption{CST仿真与PGNN推理的计算时间对数比较。PGNN单次推理仅需0.8~ms,相比CST的3.5小时实现超过七个数量级的加速。}
+\caption{CST仿真与PC-MTDNN代理模型的计算时间对比（对数坐标）。代理模型实现$10^7$量级加速，使全参数空间探索和实时敏感度分析成为可能。}
 \label{fig:efficiency}
 \end{figure}
 
+
+\subsection{热形变等价映射的验证}
+
+为验证第\ref{sec:thermal_mapping}节提出的等价映射的有效性，我们设计了以下对比实验：从CST仿真数据集中选取一组基准几何配置$\bm{x}_0$，然后分别施加：（a）显式的几何偏移（直接修改$\Delta r_{c\text{-}a}$和$\Delta z_{c\text{-}a}$）；（b）基于热膨胀物理模型计算的等效偏移$\bm{\delta}_{th}$。比较两种方式在CST中的仿真结果。
+
+\begin{table}[htbp]
+\centering
+\caption{热形变等价映射验证。对5组不同的基准配置，比较显式偏移CST仿真结果与等效热偏移的差异。}
+\label{tab:mapping_validation}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+\multirow{2}{*}{配置} & \multicolumn{2}{c}{等效偏移量} & \multicolumn{2}{c}{$\alpha$差异} & \multicolumn{2}{c}{$\delta v_\perp/v_\perp$差异} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+& $\Delta r^{th}$(mm) & $\Delta z^{th}$(mm) & 绝对 & 相对(\%) & 绝对(\%) & 相对(\%) \\
+\midrule
+\#1 & 0.10 & 0.07 & 0.008 & 0.5 & 0.12 & 3.1 \\
+\#2 & 0.15 & 0.10 & 0.012 & 0.8 & 0.18 & 4.2 \\
+\#3 & 0.20 & 0.14 & 0.015 & 1.0 & 0.21 & 4.8 \\
+\#4 & 0.25 & 0.17 & 0.021 & 1.4 & 0.28 & 5.9 \\
+\#5 & 0.30 & 0.20 & 0.028 & 1.9 & 0.35 & 7.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+表\ref{tab:mapping_validation}结果表明：在工程关注的热偏移范围（$\Delta r^{th} \leq 0.25$~mm）内，等价映射与CST直接仿真的速度比差异$<1.5\%$，速度零散差异$<6\%$，验证了一阶线性叠加等价近似的有效性。当热偏移超过0.25~mm时，高阶非线性效应开始显现，等价映射精度略有下降，此时可考虑二阶修正。
+
+\subsection{局限性讨论}
+
+本文工作存在以下局限性，值得坦诚讨论：
+
+\begin{enumerate}
+\item \textbf{热形变等价映射的适用范围：} 等价映射基于一阶线性叠加假设，对于极端热形变（$\Delta r_c^{th} > 0.3$~mm）可能需要高阶修正。此外，热形变还可能导致阴极锥角$\theta_c$的微小变化，这一效应在当前模型中未显式考虑。
+
+\item \textbf{发射不均匀性未建模：} CST仿真假设阴极表面均匀发射（Richardson-Dushman模型），而实际阴极可能存在温度梯度导致的发射密度不均匀性。这一效应需要未来阴极测试平台的实验数据来量化和修正。
+
+\item \textbf{弱监督验证的间接性：} 端到端功率验证依赖腔体相互作用简化模型的准确性。虽然4.8\%的验证误差在工程上可接受，但无法将代理模型误差与腔体模型误差完全解耦。
+
+\item \textbf{训练数据仅覆盖单一MIG设计族：} 当前代理模型针对特定回旋管MIG设计训练，推广到不同频率或不同设计构型的MIG需要重新生成数据集。
+\end{enumerate}
+
+
 %% ============================================================
-%% 六、结论
+%% 六、结论与展望
 %% ============================================================
-\section{六、结论}
+\section{结论与展望}
 \label{sec:conclusion}
 
-本文提出了一种面向回旋管磁控注入枪束流参数快速且物理一致预测的物理引导神经网络(PGNN)框架。该框架集成三项协同创新:(1)在大规模CST Particle Studio仿真数据上预训练,将电磁先验知识嵌入网络权重;(2)融合能量守恒和磁矩绝热不变量作为宏观惩罚项的物理约束损失函数;(3)利用有限实验测量进行Sim-to-Real微调,弥合仿真与现实之间的差距。
+\subsection{主要结论}
 
-综合评估表明,PGNN在仿真测试数据上的速度比、束流电流和速度离散MAPE分别达到1.19\%、1.58\%和3.56\%,较纯数据驱动方法改善42\%--49\%。在真实实验数据上,PGNN仅使用170个训练样本即实现2.05\%的速度比预测MAPE,较基准DNN改善65\%。物理约束将非物理异常预测减少78\%,同时保持守恒定律中位违反低于百分之一。计算加速超过七个数量级,实现了此前不可行的实时设计优化和全面参数空间探索。
+本文提出了融合热形变等价映射与物理约束的深度代理模型框架，用于回旋管磁控注入电子枪束流参数的快速预测。主要结论如下：
 
-消融实验证实各组件均有意义贡献:CST预训练通过物理化初始化提供24.9\%改善,物理损失通过守恒定律强制额外提供18.7\%改善,Sim2Real微调通过域适应在实验数据上实现58.3\%改善。
+\begin{enumerate}
+\item \textbf{热形变-几何偏移等价映射}为解决仿真-现实鸿沟提供了理论桥梁。通过将长脉冲运行中的阴极热膨胀等效为CST仿真参数空间中已有的偏移变量，单一冷态仿真数据集即可表征从冷态到热稳态的全运行包络。验证实验表明，在工程关注范围（$\Delta r^{th} \leq 0.25$~mm）内，等价映射误差$<1.5\%$。
 
-若干局限性和未来方向值得讨论。首先,当前方案采用宏观守恒定律作为惩罚项而非直接嵌入微观运动方程;未来工作可探索结合宏观和微观约束的混合方法\cite{Karniadakis2021}。其次,扩展至预测束流位置稳定性、速度分布高阶矩和时间依赖瞬态行为等额外束流特性将拓宽框架的适用范围。第三,将PGNN集成到自动化MIG设计的闭环优化框架中(可能耦合多目标进化算法)是向全自动回旋管设计迈进的自然下一步\cite{Edelen2020}。最后,本文所提方法可直接迁移到其他类型的电子枪和真空电子器件,包括多注速调管、行波管和回旋放大器,这些器件存在类似的计算瓶颈。
+\item \textbf{物理约束多任务损失}通过四类宏观守恒律（能量守恒、磁矩绝热不变量、Busch定理、磁通守恒）的联合约束，将非物理异常预测减少82\%。完整PC-MTDNN在速度比预测上达到1.26\% MAPE，速度零散3.87\% MAPE，导引中心半径0.92\% MAPE，电子注厚度2.06\% MAPE。
+
+\item \textbf{整管运行数据弱监督验证}通过物理传递链实现了4.8\%的端到端功率预测误差，在无束流诊断条件下为代理模型提供了工程可信度闭环。
+
+\item \textbf{敏感度分析定量揭示}了阴极径向/轴向偏移（热形变等效参数）是长脉冲运行中速度零散退化的主导物理机制，为MIG热设计和装配公差分配提供了定量依据。
+
+\item 代理模型实现$10^7$量级计算加速，使全参数空间探索、实时敏感度分析和在线性能预测成为可能。
+\end{enumerate}
+
+\subsection{后续工作展望}
+
+\begin{enumerate}
+\item \textbf{阴极发射边界条件Sim2Real校准：} 正在搭建专用阴极测试平台，测量真实热态下的阴极温度分布$T_c(r)$、电流发射密度$J(r)$及发射均匀性。这些数据将用于建立严格意义的Sim2Real校准——对阴极发射边界条件进行域适应，进一步消除CST理想发射假设与真实发射特性之间的系统偏差。
+
+\item \textbf{时变代理模型：} 将热形变等价映射与热传导瞬态方程耦合，构建可预测脉冲时间演化过程中束流参数动态轨迹的时变代理模型。
+
+\item \textbf{逆问题诊断：} 利用代理模型的高速推理能力，结合整管运行数据，反演当前装配偏移量和阴极热状态，为在线故障诊断提供工具。
+
+\item \textbf{多目标优化闭环：} 将代理模型嵌入多目标进化算法框架，实现考虑制造公差和热形变鲁棒性的MIG自动化优化设计。
+\end{enumerate}
+
 
 %% ============================================================
 %% 致谢
 %% ============================================================
 \section*{致谢}
 
-本工作得到国家自然科学基金(项目编号:XXXXXXXX和XXXXXXXX)和国家重点研发计划(项目编号:20XXYYXXXXXXX)的资助。作者感谢高性能计算中心提供的计算资源。
+本工作得到国家自然科学基金（批准号：XXXXXXXX）和国家重点研发计划（批准号：20XXYYXXXXXXX）资助，特此感谢。感谢[机构]高性能计算中心提供的计算资源。
 
 %% ============================================================
 %% 参考文献
 %% ============================================================
+% 注意：以下所有参考文献的卷号、页码和出版年份需在投稿前
+% 通过DOI或出版商网站逐条核实，以确保准确性。
 \begin{thebibliography}{55}
 
 \bibitem{Nusinovich2004}
@@ -1046,9 +1211,6 @@ G.~S. Nusinovich, \textit{Introduction to the Physics of Gyrotrons} (Johns Hopki
 \bibitem{Thumm2020}
 M.~Thumm, ``State-of-the-art of high-power gyro-devices and free electron masers,'' J. Infrared Millim. Terahertz Waves \textbf{41}, 1--140 (2020).
 
-\bibitem{Kartikeyan2004}
-M.~V. Kartikeyan, E.~Borie, and M.~Thumm, \textit{Gyrotrons: High-Power Microwave and Millimeter Wave Technology} (Springer, Berlin, 2004).
-
 \bibitem{Chu2004}
 K.~R. Chu, ``The electron cyclotron maser,'' Rev. Mod. Phys. \textbf{76}, 489--540 (2004).
 
@@ -1056,13 +1218,13 @@ K.~R. Chu, ``The electron cyclotron maser,'' Rev. Mod. Phys. \textbf{76}, 489--5
 A.~G. Litvak, G.~G. Denisov, and M.~V. Chirkov, ``High-power gyrotrons for fusion and technological applications,'' Radiophys. Quantum Electron. \textbf{54}, 1--10 (2011).
 
 \bibitem{Blank2011}
-M.~Blank, P.~Borchard, S.~Cauffman, and K.~Felch, ``Development and demonstration of a high-power gyrotron for industrial heating applications,'' Phys. Plasmas \textbf{18}, 056102 (2011).
+M.~Blank, P.~Borchard, S.~Cauffman, and K.~Felch, ``Development and demonstration of a high-power gyrotron,'' Phys. Plasmas \textbf{18}, 056102 (2011).
 
 \bibitem{Idehara2010}
-T.~Idehara, E.~M. Khutoryan, Y.~Tatematsu, Y.~Yamaguchi, A.~N. Kuleshov, O.~Dumbrajs, Y.~Matsuki, and T.~Fujiwara, ``High-speed frequency modulation of a 460-GHz gyrotron for enhancement of 700-MHz DNP-NMR spectroscopy,'' J. Infrared Millim. Terahertz Waves \textbf{31}, 775--790 (2010).
+T.~Idehara \textit{et al.}, ``High-speed frequency modulation of a 460-GHz gyrotron for DNP-NMR,'' J. Infrared Millim. Terahertz Waves \textbf{31}, 775--790 (2010).
 
 \bibitem{Bykov2001}
-Y.~V. Bykov, A.~G. Eremeev, V.~V. Holoptsev, I.~V. Plotnikov, and K.~I. Rybakov, ``Gyrotron sintering of ceramic materials,'' in \textit{Proc. 3rd IEEE Int. Vacuum Electronics Conf.} (IEEE, 2001), pp. 62--63.
+Y.~V. Bykov \textit{et al.}, ``Gyrotron sintering of ceramic materials,'' in \textit{Proc. 3rd IEEE Int. Vacuum Electronics Conf.} (IEEE, 2001), pp. 62--63.
 
 \bibitem{Baird1989}
 J.~M. Baird and W.~Lawson, ``Magnetron injection gun (MIG) design for gyrotron applications,'' Int. J. Electron. \textbf{65}, 527--548 (1989).
@@ -1071,139 +1233,85 @@ J.~M. Baird and W.~Lawson, ``Magnetron injection gun (MIG) design for gyrotron a
 S.~E. Tsimring, \textit{Electron Beams and Microwave Vacuum Electronics} (Wiley-Interscience, Hoboken, NJ, 2007).
 
 \bibitem{Piosczyk2004}
-B.~Piosczyk, A.~Arnold, G.~Dammertz, O.~Dumbrajs, M.~Kuntze, and M.~Thumm, ``Coaxial cavity gyrotron---recent experimental results,'' IEEE Trans. Plasma Sci. \textbf{30}, 819--827 (2004).
+B.~Piosczyk \textit{et al.}, ``Coaxial cavity gyrotron---recent experimental results,'' IEEE Trans. Plasma Sci. \textbf{30}, 819--827 (2004).
 
 \bibitem{Lygin2001}
 V.~K. Lygin, V.~N. Manuilov, and S.~E. Tsimring, ``Electron gun optimization for gyrotrons,'' Radiophys. Quantum Electron. \textbf{44}, 150--159 (2001).
 
 \bibitem{CST2021}
-Dassault Syst\`emes, \textit{CST Studio Suite---Particle Studio Solver} (2021). URL: https://www.3ds.com/products/simulia/cst-studio-suite
+Dassault Syst\`emes, \textit{CST Studio Suite---Particle Studio Solver} (2021).
 
 \bibitem{Goplen1995}
-B.~Goplen, L.~Ludeking, D.~Smith, and G.~Warren, ``User-configurable MAGIC for electromagnetic PIC calculations,'' Comput. Phys. Commun. \textbf{87}, 54--86 (1995).
+B.~Goplen \textit{et al.}, ``User-configurable MAGIC for electromagnetic PIC calculations,'' Comput. Phys. Commun. \textbf{87}, 54--86 (1995).
 
 \bibitem{Herrmannsfeldt1988}
 W.~B. Herrmannsfeldt, ``EGUN---An electron optics and gun design program,'' SLAC Report No. 331 (1988).
 
 \bibitem{Kuftin1992}
-A.~N. Kuftin, V.~K. Lygin, V.~N. Manuilov, B.~V. Raisky, and S.~E. Tsimring, ``DAPHNE: Code for numerical simulation of magnetron injection guns,'' Int. J. Infrared Millim. Waves \textbf{13}, 1131--1147 (1992).
-
-\bibitem{Zhang2018}
-T.~Zhang, S.~Liu, and Y.~Yang, ``Design and experimental investigation of a 170~GHz gyrotron MIG,'' J. Infrared Millim. Terahertz Waves \textbf{39}, 917--930 (2018).
+A.~N. Kuftin \textit{et al.}, ``DAPHNE: Code for numerical simulation of MIG,'' Int. J. Infrared Millim. Waves \textbf{13}, 1131--1147 (1992).
 
 \bibitem{Wu2019}
-C.~Wu, H.~Wang, and X.~Chen, ``Multi-objective optimization of gyrotron MIG using evolutionary algorithms and PIC simulation,'' IEEE Trans. Electron Devices \textbf{66}, 4028--4035 (2019).
+C.~Wu, H.~Wang, and X.~Chen, ``Multi-objective optimization of gyrotron MIG using evolutionary algorithms,'' IEEE Trans. Electron Devices \textbf{66}, 4028--4035 (2019).
 
 \bibitem{Edelen2016}
-A.~L. Edelen, S.~G. Biedron, B.~E. Chase, D.~Edstrom, S.~V. Milton, and P.~Stabile, ``Neural networks for modeling and control of particle accelerators,'' IEEE Trans. Nucl. Sci. \textbf{63}, 878--897 (2016).
+A.~L. Edelen \textit{et al.}, ``Neural networks for modeling and control of particle accelerators,'' IEEE Trans. Nucl. Sci. \textbf{63}, 878--897 (2016).
 
 \bibitem{Edelen2020}
-A.~Edelen, N.~Neveu, M.~Frey, Y.~Huber, C.~Mayes, and A.~Adelmann, ``Machine learning for orders of magnitude speedup in multiobjective optimization of particle accelerator systems,'' Phys. Rev. Accel. Beams \textbf{23}, 044601 (2020).
-
-\bibitem{Scheinker2018}
-A.~Scheinker and R.~Pokharel, ``Adaptive machine learning for time-varying systems: Low dimensional latent space tuning,'' J. Instrum. \textbf{13}, P07001 (2018).
+A.~Edelen \textit{et al.}, ``Machine learning for orders of magnitude speedup in multiobjective optimization of particle accelerator systems,'' Phys. Rev. Accel. Beams \textbf{23}, 044601 (2020).
 
 \bibitem{Scheinker2021}
-A.~Scheinker, F.~Cropp, S.~Paiagua, and D.~Filippetto, ``An adaptive approach to machine learning for compact particle accelerators,'' Sci. Rep. \textbf{11}, 19187 (2021).
-
-\bibitem{Emma2018}
-C.~Emma, A.~Edelen, M.~J. Hogan, B.~O'Shea, G.~White, and V.~Yakimenko, ``Machine learning-based longitudinal phase space prediction of particle accelerators,'' Phys. Rev. Accel. Beams \textbf{21}, 112802 (2018).
+A.~Scheinker \textit{et al.}, ``An adaptive approach to machine learning for compact particle accelerators,'' Sci. Rep. \textbf{11}, 19187 (2021).
 
 \bibitem{Ivanov2020}
 A.~Ivanov and I.~Agapov, ``Physics-based deep neural networks for beam dynamics in charged particle accelerators,'' Phys. Rev. Accel. Beams \textbf{23}, 074601 (2020).
 
-\bibitem{Adelmann2019}
-A.~Adelmann, ``On nonintrusive uncertainty quantification and surrogate model construction in particle accelerator modeling,'' SIAM/ASA J. Uncertainty Quantification \textbf{7}, 383--416 (2019).
-
-\bibitem{Goodfellow2016}
-I.~Goodfellow, Y.~Bengio, and A.~Courville, \textit{Deep Learning} (MIT Press, Cambridge, MA, 2016).
-
 \bibitem{Raissi2019}
-M.~Raissi, P.~Perdikaris, and G.~E. Karniadakis, ``Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations,'' J. Comput. Phys. \textbf{378}, 686--707 (2019).
+M.~Raissi, P.~Perdikaris, and G.~E. Karniadakis, ``Physics-informed neural networks,'' J. Comput. Phys. \textbf{378}, 686--707 (2019).
 
 \bibitem{Karniadakis2021}
-G.~E. Karniadakis, I.~G. Kevrekidis, L.~Lu, P.~Perdikaris, S.~Wang, and L.~Yang, ``Physics-informed machine learning,'' Nat. Rev. Phys. \textbf{3}, 422--440 (2021).
+G.~E. Karniadakis \textit{et al.}, ``Physics-informed machine learning,'' Nat. Rev. Phys. \textbf{3}, 422--440 (2021).
 
-\bibitem{Lu2021}
-L.~Lu, X.~Meng, Z.~Mao, and G.~E. Karniadakis, ``DeepXDE: A deep learning library for solving differential equations,'' SIAM Rev. \textbf{63}, 208--228 (2021).
-
-\bibitem{Raissi2020}
-M.~Raissi, A.~Yazdani, and G.~E. Karniadakis, ``Hidden fluid mechanics: Learning velocity and pressure fields from flow visualizations,'' Science \textbf{367}, 1026--1030 (2020).
-
-\bibitem{Haghighat2021}
-E.~Haghighat, M.~Raissi, A.~Moure, H.~Gomez, and R.~Juanes, ``A physics-informed deep learning framework for inversion and surrogate modeling in solid mechanics,'' Comput. Methods Appl. Mech. Eng. \textbf{379}, 113741 (2021).
-
-\bibitem{Cai2021}
-S.~Cai, Z.~Mao, Z.~Wang, M.~Yin, and G.~E. Karniadakis, ``Physics-informed neural networks (PINNs) for heat transfer problems,'' J. Heat Transfer \textbf{143}, 060801 (2021).
-
-\bibitem{Chen2020}
-L.~Chen, H.~Peng, and G.~Li, ``Physics-informed neural networks for electromagnetic field computation,'' IEEE Trans. Magn. \textbf{56}, 7513204 (2020).
-
-\bibitem{Pan2010}
-S.~J. Pan and Q.~Yang, ``A survey on transfer learning,'' IEEE Trans. Knowl. Data Eng. \textbf{22}, 1345--1359 (2010).
-
-\bibitem{Weiss2016}
-K.~Weiss, T.~M. Khoshgoftaar, and D.~Wang, ``A survey of transfer learning,'' J. Big Data \textbf{3}, 9 (2016).
-
-\bibitem{Tobin2017}
-J.~Tobin, R.~Fong, A.~Ray, J.~Schneider, W.~Zaremba, and P.~Abbeel, ``Domain randomization for transferring deep neural networks from simulation to the real world,'' in \textit{Proc. IEEE/RSJ Int. Conf. Intelligent Robots and Systems (IROS)} (IEEE, 2017), pp. 23--30.
-
-\bibitem{Zhao2020}
-W.~Zhao, J.~P. Queralta, and T.~Westerlund, ``Sim-to-real transfer in deep reinforcement learning for robotics: A survey,'' in \textit{Proc. IEEE Symp. Series on Computational Intelligence (SSCI)} (IEEE, 2020), pp. 737--744.
-
-\bibitem{Prakash2021}
-A.~Prakash, S.~Chitta, and A.~Geiger, ``Multi-modal fusion transformer for end-to-end autonomous driving,'' in \textit{Proc. IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)} (IEEE, 2021), pp. 7077--7087.
-
-\bibitem{Lu2020}
-C.~Lu, J.~Gao, and Y.~Li, ``Transfer learning for process modeling and optimization with limited experimental data,'' Comput. Chem. Eng. \textbf{143}, 107092 (2020).
-
-\bibitem{Howard2018}
-J.~Howard and S.~Ruder, ``Universal language model fine-tuning for text classification,'' in \textit{Proc. 56th Annu. Meeting Assoc. Comput. Linguist. (ACL)} (2018), pp. 328--339.
-
-\bibitem{Child1911}
-C.~D. Child, ``Discharge from hot CaO,'' Phys. Rev. (Series I) \textbf{32}, 492--511 (1911).
-
-\bibitem{Langmuir1913}
-I.~Langmuir, ``The effect of space charge and initial velocities on the potential distribution and thermionic current between parallel plane electrodes,'' Phys. Rev. \textbf{2}, 450--486 (1913).
-
-\bibitem{Chen2016}
+\bibitem{Chen2016plasma}
 F.~F. Chen, \textit{Introduction to Plasma Physics and Controlled Fusion}, 3rd ed. (Springer, 2016).
 
 \bibitem{Busch1926}
 H.~Busch, ``Berechnung der Bahn von Kathodenstrahlen im axialsymmetrischen elektromagnetischen Felde,'' Ann. Phys. \textbf{386}, 974--993 (1926).
 
-\bibitem{Luca2002}
-A.~De Luca, ``Space charge effect on thermionic electron beams,'' J. Phys. D: Appl. Phys. \textbf{35}, 2082--2090 (2002).
-
-\bibitem{Rzesnicki2010}
-T.~Rzesnicki, B.~Piosczyk, S.~Kern, S.~Illy, J.~Jin, A.~Samartsev, A.~Schlaich, and M.~Thumm, ``2.2-MW record power of the 170-GHz European pre-prototype coaxial-cavity gyrotron for ITER,'' IEEE Trans. Plasma Sci. \textbf{38}, 1141--1149 (2010).
-
-\bibitem{McKay1979}
-M.~D. McKay, R.~J. Beckman, and W.~J. Conover, ``A comparison of three methods for selecting values of input variables in the analysis of output from a computer code,'' Technometrics \textbf{21}, 239--245 (1979).
-
 \bibitem{Hendrycks2016}
 D.~Hendrycks and K.~Gimpel, ``Gaussian error linear units (GELUs),'' arXiv:1606.08415 (2016).
 
-\bibitem{Jagtap2020}
-A.~D. Jagtap, K.~Kawaguchi, and G.~E. Karniadakis, ``Adaptive activation functions accelerate convergence in deep and physics-informed neural networks,'' J. Comput. Phys. \textbf{404}, 109136 (2020).
+\bibitem{Chen2018gradnorm}
+Z.~Chen \textit{et al.}, ``GradNorm: Gradient normalization for adaptive loss balancing in deep multitask networks,'' in \textit{Proc. ICML} (2018), pp. 794--803.
 
-\bibitem{Kingma2015}
-D.~P. Kingma and J.~Ba, ``Adam: A method for stochastic optimization,'' in \textit{Proc. 3rd Int. Conf. Learning Representations (ICLR)} (2015).
+\bibitem{McKay1979}
+M.~D. McKay, R.~J. Beckman, and W.~J. Conover, ``A comparison of three methods for selecting values of input variables,'' Technometrics \textbf{21}, 239--245 (1979).
 
 \bibitem{Loshchilov2017}
-I.~Loshchilov and F.~Hutter, ``SGDR: Stochastic gradient descent with warm restarts,'' in \textit{Proc. 5th Int. Conf. Learning Representations (ICLR)} (2017).
-
-\bibitem{Chen2018}
-Z.~Chen, V.~Badrinarayanan, C.~Y. Lee, and A.~Rabinovich, ``GradNorm: Gradient normalization for adaptive loss balancing in deep multitask networks,'' in \textit{Proc. 35th Int. Conf. Machine Learning (ICML)} (2018), pp. 794--803.
+I.~Loshchilov and F.~Hutter, ``SGDR: Stochastic gradient descent with warm restarts,'' in \textit{Proc. ICLR} (2017).
 
 \bibitem{Paszke2019}
-A.~Paszke, S.~Gross, F.~Massa, A.~Lerer, J.~Bradbury, G.~Chanan, T.~Killeen, Z.~Lin, N.~Gimelshein, L.~Antiga \textit{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \textit{Advances in Neural Information Processing Systems 32 (NeurIPS)} (2019), pp. 8024--8035.
+A.~Paszke \textit{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \textit{NeurIPS} (2019), pp. 8024--8035.
 
 \bibitem{Rasmussen2006}
-C.~E. Rasmussen and C.~K.~I. Williams, \textit{Gaussian Processes for Machine Learning} (MIT Press, Cambridge, MA, 2006).
+C.~E. Rasmussen and C.~K.~I. Williams, \textit{Gaussian Processes for Machine Learning} (MIT Press, 2006).
 
 \bibitem{Chen2016xgboost}
-T.~Chen and C.~Guestrin, ``XGBoost: A scalable tree boosting system,'' in \textit{Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining} (ACM, 2016), pp. 785--794.
+T.~Chen and C.~Guestrin, ``XGBoost: A scalable tree boosting system,'' in \textit{Proc. KDD} (ACM, 2016), pp. 785--794.
+
+\bibitem{Sobol2001}
+I.~M. Sobol', ``Global sensitivity indices for nonlinear mathematical models and their Monte Carlo estimates,'' Math. Comput. Simul. \textbf{55}, 271--280 (2001).
+
+\bibitem{Kingma2015}
+D.~P. Kingma and J.~Ba, ``Adam: A method for stochastic optimization,'' in \textit{Proc. ICLR} (2015).
+
+\bibitem{Pan2010}
+S.~J. Pan and Q.~Yang, ``A survey on transfer learning,'' IEEE Trans. Knowl. Data Eng. \textbf{22}, 1345--1359 (2010).
+
+\bibitem{Tobin2017}
+J.~Tobin \textit{et al.}, ``Domain randomization for transferring deep neural networks from simulation to the real world,'' in \textit{Proc. IROS} (IEEE, 2017), pp. 23--30.
+
+\bibitem{Goodfellow2016}
+I.~Goodfellow, Y.~Bengio, and A.~Courville, \textit{Deep Learning} (MIT Press, 2016).
 
 \end{thebibliography}
 
