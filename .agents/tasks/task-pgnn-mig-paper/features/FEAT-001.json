@@ -1,0 +1,45 @@
+{
+  "id": "FEAT-001",
+  "type": "docs",
+  "description": "Write the complete SCI-level academic paper in LaTeX format proposing a Physics-Guided Neural Network (PGNN) for rapid prediction of beam parameters in gyrotron Magnetron Injection Guns (MIG). The paper must be publication-ready for journals like Physics of Plasmas, Nuclear Fusion, or IEEE Transactions on Electron Devices.",
+  "status": "in_progress",
+  "steps": [
+    "Create /projects/sandbox/zhanghaibiao/paper_PGNN_MIG.tex as a single comprehensive LaTeX file",
+    "Use an appropriate document class (e.g., revtex4-2 for physics journals or IEEEtran for IEEE journals) with proper preamble including all necessary packages (amsmath, amssymb, graphicx, hyperref, booktabs, multirow, etc.)",
+    "Write the Title: 'Physics-Guided Neural Network for Rapid Prediction of Beam Parameters in Gyrotron Magnetron Injection Guns' (or similar academic title)",
+    "Write the Abstract (~250 words): summarize MIG design challenges, propose PGNN with three innovations (CST pre-training, physics-informed loss, Sim2Real fine-tuning), state key results",
+    "Write Section I. Introduction (~1500 words): background on gyrotrons and their applications (fusion heating, radar, materials processing), MIG design challenges (coupled electromagnetic-thermal-electron beam physics), traditional design methods (CST Particle Studio, MAGIC, etc.) and their computational cost, motivation for ML approaches, literature review of ML in accelerator/beam physics and physics-informed neural networks, clear statement of three contributions",
+    "Write Section II. Physical Model and Problem Formulation (~1500 words): gyrotron MIG physics (electron emission from cathode ring, beam formation in magnetic field, velocity space requirements for cyclotron resonance), key beam parameters to predict (beam current, transverse velocity ratio alpha, velocity spread), governing equations (Lorentz force, magnetic field configuration, space charge effects, Child-Langmuir law), the adiabatic invariant of magnetic moment mu = mv_perp^2/(2B), energy conservation E_kinetic + E_potential = const, define the prediction problem as mapping from design/operating parameters to beam quality metrics",
+    "Write Section III. Methodology (~2500 words): (A) Overall PGNN Architecture - describe the deep neural network structure (input layer for MIG design parameters, hidden layers, output layer for beam parameters), activation functions, normalization; (B) CST Simulation Data Pre-training - describe generation of large simulation dataset using CST Particle Studio, parameter space sampling strategy, how pre-training embeds electromagnetic prior knowledge into network weights; (C) Physics-Informed Loss Formulation - total loss L_total = L_data + lambda_1*L_energy + lambda_2*L_mu, derive energy conservation penalty L_energy from kinetic energy consistency, derive magnetic moment adiabatic invariant penalty L_mu = (mu_predicted - mu_theoretical)^2 with mu = m*v_perp^2/(2B), explain how these constraints eliminate non-physical predictions; (D) Sim2Real Fine-tuning Strategy - describe transfer learning approach, learning rate scheduling for fine-tuning, dealing with domain gap between simulation and experiment",
+    "Write Section IV. Dataset and Experimental Setup (~1200 words): CST simulation setup (geometry parameters, voltage/current ranges, magnetic field configurations, mesh settings), parameter ranges in table form, number of simulation samples (e.g., ~10000), real experimental data description (test stand, measurement methods, number of samples e.g., ~200), training details (optimizer, learning rate, batch size, epochs, hardware), hyperparameter selection for physics loss weights",
+    "Write Section V. Results and Discussion (~2000 words): (A) Overall prediction accuracy - tables comparing PGNN vs pure DNN vs physics-only models on test set (RMSE, MAPE, R^2 for alpha, beam current, velocity spread); (B) Ablation study - systematic removal of each component (Table showing: baseline DNN, +pre-training, +physics loss, +Sim2Real, full PGNN) with quantified improvements; (C) Physical consistency analysis - demonstrate that PGNN predictions satisfy conservation laws better than pure DNN, show distribution of physics loss terms; (D) Sim2Real transfer results - compare performance with/without fine-tuning on real data, learning curves; (E) Computational efficiency - compare prediction time vs full CST simulation time (e.g., milliseconds vs hours)",
+    "Write Section VI. Conclusion (~400 words): summarize contributions, key quantitative results, limitations, future work (extension to other tube types, online optimization)",
+    "Write References section with ~30-40 placeholder citations covering: gyrotron physics (Nusinovich, Thumm, Kartikeyan), MIG design (Baird, Tsimring), PIC simulation (CST documentation, MAGIC), physics-informed neural networks (Raissi, Karniadakis), ML in accelerator physics (Edelen, Scheinker), transfer learning (Pan, Weiss)",
+    "Include proper figure placeholders (\\begin{figure}...\\end{figure}) for: (1) MIG schematic diagram, (2) PGNN architecture diagram, (3) training workflow (pre-training -> physics loss -> fine-tuning), (4) prediction accuracy scatter plots, (5) ablation study bar chart, (6) physical consistency violin plots, (7) Sim2Real transfer learning curves",
+    "Include properly formatted tables for: (1) MIG design parameter ranges, (2) Training hyperparameters, (3) Prediction accuracy comparison, (4) Ablation study results",
+    "Ensure all equations are numbered, notation is consistent throughout (use bold for vectors, subscripts for components), and cross-references are used (\\ref, \\label)",
+    "Target approximately 8000-10000 words total length with rigorous academic English"
+  ],
+  "acceptance_criteria": [
+    "File exists at /projects/sandbox/zhanghaibiao/paper_PGNN_MIG.tex",
+    "LaTeX file compiles without syntax errors (well-formed LaTeX)",
+    "Contains all required sections: Abstract, Introduction, Physical Model, Methodology, Dataset/Experimental Setup, Results/Discussion, Conclusion, References",
+    "All three core innovations are clearly formulated with mathematical rigor: CST pre-training, physics-informed loss (energy conservation + magnetic moment invariant), Sim2Real fine-tuning",
+    "Contains properly formatted equations with numbering for key formulas (Lorentz force, energy conservation, magnetic moment invariant, loss functions)",
+    "Contains figure placeholders and formatted tables",
+    "Contains 30+ bibliography entries",
+    "Paper is approximately 8000-10000 words",
+    "Academic English is rigorous and suitable for SCI journals"
+  ],
+  "verification": [
+    "Check file exists: ls -la /projects/sandbox/zhanghaibiao/paper_PGNN_MIG.tex",
+    "Check file length: wc -w /projects/sandbox/zhanghaibiao/paper_PGNN_MIG.tex (should be in range 8000-12000 words including LaTeX commands)",
+    "Verify all sections present: grep for each section header (Introduction, Physical Model, Methodology, Dataset, Results, Conclusion)",
+    "Verify equations present: grep for \\\\begin{equation} or \\\\begin{align}",
+    "Verify figures present: grep for \\\\begin{figure}",
+    "Verify tables present: grep for \\\\begin{table}",
+    "Verify bibliography: grep for \\\\bibitem or \\\\bibliography"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}
