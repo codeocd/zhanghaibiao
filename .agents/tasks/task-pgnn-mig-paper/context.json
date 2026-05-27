@@ -1,0 +1,16 @@
+{
+  "project_type": "LaTeX academic paper (greenfield)",
+  "language": "LaTeX",
+  "build_system": "N/A - single LaTeX file output",
+  "test_framework": "N/A",
+  "build_command": "N/A",
+  "test_command": "N/A",
+  "verification_instructions": "Verify the LaTeX file exists, is syntactically valid, contains all required sections, and is approximately 8000-10000 words.",
+  "snapshot_or_generated_files": null,
+  "setup_instructions": "N/A - greenfield project",
+  "environment_constraints": "No LaTeX compiler required for validation - file content correctness is the primary metric.",
+  "contribution_requirements": "N/A",
+  "key_patterns": "Standard SCI paper structure with IEEE/APS formatting conventions. RevTeX4 or similar class for physics journals.",
+  "relevant_files": ["paper_PGNN_MIG.tex"],
+  "directory_structure": "Single file output at /projects/sandbox/zhanghaibiao/paper_PGNN_MIG.tex"
+}

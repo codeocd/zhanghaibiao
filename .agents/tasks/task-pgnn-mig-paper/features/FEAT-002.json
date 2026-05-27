@@ -1,0 +1,29 @@
+{
+  "id": "FEAT-002",
+  "type": "docs",
+  "description": "Address review issues: fix energy conservation loss circularity with proper relativistic formulation, fix bibliography counter, add measurement uncertainty acknowledgment, and add citation verification note.",
+  "status": "in_progress",
+  "steps": [
+    "Rewrite Section III.C.1 Energy Conservation Penalty to use relativistic formulation with space-charge coupling",
+    "Change bibliography counter from {40} to {55}",
+    "Adjust velocity spread measurement uncertainty from +/-8% to +/-5% in Section IV.B",
+    "Add acknowledgment in Results section that velocity spread MAPE approaches measurement uncertainty floor",
+    "Add LaTeX comment near bibliography noting citations should be verified before submission"
+  ],
+  "acceptance_criteria": [
+    "Energy conservation penalty uses relativistic energy-momentum relation throughout",
+    "Energy loss couples alpha prediction to beam current prediction via space-charge potential depression",
+    "Bibliography counter matches actual entry count",
+    "Velocity spread measurement uncertainty is +/-5%",
+    "Results section acknowledges measurement uncertainty floor limitation",
+    "Bibliography has verification note comment"
+  ],
+  "verification": [
+    "grep for 'gamma' in the energy conservation section to confirm relativistic formulation",
+    "grep for 'thebibliography{55}' to confirm counter fix",
+    "grep for 'space.charge' in energy conservation section to confirm coupling",
+    "grep for verification note near bibliography"
+  ],
+  "blocked_reason": null,
+  "findings": null
+}

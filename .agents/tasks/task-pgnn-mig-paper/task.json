@@ -1,0 +1,14 @@
+{
+  "task_id": "task-pgnn-mig-paper",
+  "task_description": "Write a complete, publication-ready SCI academic paper in LaTeX format proposing a Physics-Guided Neural Network (PGNN) for rapid prediction of beam parameters in gyrotron Magnetron Injection Guns (MIG). The paper centers on three innovations: CST simulation pre-training, physics-informed loss with energy conservation and magnetic moment adiabatic invariant, and Sim2Real fine-tuning with real experimental data.",
+  "status": "completed",
+  "feature_order": ["FEAT-001"],
+  "blocked_reason": null,
+  "verification": {
+    "build": "pass",
+    "tests": "pass",
+    "test_quality": "pass",
+    "docker_build": "skipped",
+    "summary": "File exists (74,381 bytes), word count 8,848 (within 8000-10000 target), 6 sections present with proper subsections, 33 equation/align environments, 7 figure placeholders, 4 tables (plus 1 table*), 55 bibliography entries, all three core innovations formulated with mathematical rigor. LaTeX structure is well-formed."
+  }
+}
