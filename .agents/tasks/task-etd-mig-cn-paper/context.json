@@ -1,0 +1,18 @@
+{
+  "project_type": "LaTeX academic paper writing (Chinese, gyrotron physics + AI)",
+  "language": "LaTeX with Chinese (xeCJK/ctexart)",
+  "build_system": "LaTeX compilation (xelatex or lualatex for Chinese support)",
+  "test_framework": "N/A - document writing task",
+  "build_command": "N/A - LaTeX file creation only, no compilation needed in sandbox",
+  "test_command": "N/A - verify file exists and is well-formed LaTeX",
+  "verification_instructions": "1. Check that paper_ETD_MIG_CN.tex exists at /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex. 2. Verify it is valid LaTeX with proper ctexart document class. 3. Verify all required sections, figures, and tables are present. 4. Verify Chinese text content is substantial.",
+  "snapshot_or_generated_files": null,
+  "setup_instructions": "No setup needed - pure file creation task",
+  "environment_constraints": "No LaTeX compiler available in sandbox. File must be syntactically valid LaTeX but cannot be compiled for verification. Use AST-level validation (check matching begin/end environments, balanced braces).",
+  "contribution_requirements": "Write output to /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex",
+  "key_patterns": "Reference paper paper_PGNN_MIG.tex uses revtex4-2 class with figure placeholders as \\fbox{\\parbox{...}} blocks. The new paper should use ctexart document class for Chinese support. Physics formulations (Lorentz force, Busch theorem, magnetic moment adiabatic invariant, energy conservation) can be adapted from the reference paper but reframed for the ETD narrative.",
+  "relevant_files": [
+    "/projects/sandbox/zhanghaibiao/paper_PGNN_MIG.tex"
+  ],
+  "directory_structure": "/projects/sandbox/zhanghaibiao/ - root with paper_PGNN_MIG.tex (existing English paper, 870 lines) and .agents/tasks/ for task state"
+}

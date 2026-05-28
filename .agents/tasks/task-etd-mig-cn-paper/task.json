@@ -1,0 +1,7 @@
+{
+  "task_id": "task-etd-mig-cn-paper",
+  "task_description": "Write a complete Chinese academic paper in LaTeX on 'Physics-Informed Surrogate Model for Equivalent Thermal Drift in Gyrotron Electron Guns' (物理信息引导的回旋管电子枪等效热偏移代理模型). Output file: paper_ETD_MIG_CN.tex",
+  "status": "in_progress",
+  "feature_order": ["FEAT-001"],
+  "blocked_reason": null
+}

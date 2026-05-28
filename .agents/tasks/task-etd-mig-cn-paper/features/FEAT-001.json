@@ -1,0 +1,44 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Write the complete Chinese academic paper paper_ETD_MIG_CN.tex covering 'Physics-Informed Surrogate Model for Equivalent Thermal Drift in Gyrotron Electron Guns'. The paper must be a comprehensive ~2000+ line LaTeX document using ctexart document class with xeCJK for Chinese typesetting, containing all required sections, at least 10 figures (as TikZ/placeholder boxes with detailed captions), at least 5 tables, rigorous mathematics, and 40+ bibliography entries.",
+  "status": "in_progress",
+  "steps": [
+    "Create /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex with ctexart document class and necessary packages (amsmath, amssymb, tikz, booktabs, algorithm2e, hyperref, xcolor, multirow, etc.)",
+    "Write the title page with the bilingual title 'Physics-Informed Surrogate Model for Equivalent Thermal Drift in Gyrotron Electron Guns / 物理信息引导的回旋管电子枪等效热偏移代理模型', author affiliations at 中国工程物理研究院应用电子学研究所",
+    "Write 摘要 section: Chinese abstract (~400 characters) summarizing the ETD concept, surrogate model approach, inverse problem framework, and key results; followed by English abstract",
+    "Write 关键词: 回旋管; 磁控注入枪; 等效热偏移; 物理信息代理模型; 贝叶斯反演; 软测量",
+    "Write 第1节 引言: (a) Gyrotron importance for ECRH in fusion (ITER, EAST, HL-2M); (b) MIG as critical subsystem; (c) Pain point 1 - CST too slow for optimization; (d) Pain point 2 - beam params unobservable during operation; (e) Pain point 3 - cold-hot gap between simulation and reality; (f) Literature review of surrogate models, PINNs, and Sim2Real; (g) Introduce ETD concept as the key innovation; (h) Paper structure overview",
+    "Write 第2节 物理模型: (a) 2.1 磁控注入枪构型 with Fig 1 (MIG cross-section schematic with all 11 geometric parameters labeled); (b) 2.2 电子运动基本方程 - relativistic Lorentz force, Poisson equation with space charge; (c) 2.3 绝热不变量与磁矩守恒 - magnetic moment mu = mv_perp^2/(2B); (d) 2.4 能量守恒与Busch定理 - energy conservation (relativistic) and angular momentum; (e) 2.5 热形变机理与等效热偏移假设 - key innovation section: thermal expansion mechanism during long-pulse operation, mapping thermal deformation to rigid-body equivalent offsets tau = (Delta_r_c, Delta_z_c, Delta_r_gun, Delta_z_gun), physical justification for first-order approximation, Fig 3 (thermal drift mechanism diagram)",
+    "Write 第3节 方法: (a) 3.1 整体框架 with Fig 2 (CST -> Surrogate -> tau inversion -> soft sensor pipeline); (b) 3.2 代理模型架构 - multi-output regression network (11-dim input -> 4-dim output), detailed architecture description with Fig 4 (neural network diagram); (c) 3.3 物理信息损失函数 - composite loss L_total = L_data + lambda_1*L_energy + lambda_2*L_mu + lambda_3*L_Busch, detailed derivation of each physics penalty term; (d) 3.4 多阶段训练流程 with Fig 5 (training workflow); (e) 3.5 等效热偏移逆问题 - given operational observables (P_out, V_a, V_k, I_b, B), estimate tau(t) using Bayesian inference / extended Kalman filter; (f) 3.6 不确定性量化 - MC Dropout or ensemble methods; (g) 3.7 异常检测与残差监控 - residual y_real(t) = f_surrogate(x, tau(t)) + epsilon(t)",
+    "Write 第4节 数据集与实验设置: (a) 4.1 CST仿真数据集 - 11 input dimensions (emission strip width, cathode radius, cathode cone angle, accelerating voltage, cathode current, anode cavity radius, anode arc radius, 4 offset parameters), 4 output dimensions (velocity ratio, velocity spread, guiding center radius, beam thickness), Table 1 (parameter ranges); (b) 4.2 运行时序数据 - pulse width, anode voltage, cathode voltage, filament power, magnetic field current, output power; (c) 4.3 采样策略 - Latin Hypercube Sampling, Sobol sequences; (d) 4.4 数据预处理 - normalization, outlier removal; (e) Table 2 (model hyperparameters)",
+    "Write 第5节 结果与讨论: (a) 5.1 代理模型预测精度 with Fig 6 (scatter plots predicted vs true for each of 4 outputs) and Table 3 (accuracy comparison with baselines); (b) 5.2 Sobol全局灵敏度分析 with Fig 7 (bar chart of first-order and total Sobol indices for each output); (c) 5.3 等效热偏移反演 with Fig 8 (tau(t) evolution curves during a long pulse showing thermal drift trajectory); (d) 5.4 异常检测案例 with Fig 9 (residual time series showing anomaly detection); (e) 5.5 基线模型对比 with Fig 10 (bar chart comparing MAPE across GPR, XGBoost, pure DNN, PINN, full model); (f) 5.6 消融实验 with Table 4 (ablation removing physics loss, removing Busch constraint, etc.); (g) 5.7 计算效率 with Table 5 (CST hours vs model milliseconds)",
+    "Write 第6节 讨论: (a) 6.1 假设与边界 - first-order rigid-body approximation limitations, when ETD breaks down (extreme thermal conditions, non-rigid deformation modes); (b) 6.2 与有限元热分析的关系 - ETD as complement to full FEM, not replacement; (c) 6.3 可推广性 - applicability to other gyrotron types, other vacuum electronic devices",
+    "Write 第7节 结论: Summarize contributions, key results, future work (integration with real-time control, extension to higher-order deformation modes, experimental validation campaign)",
+    "Write 致谢 section",
+    "Write bibliography with 40+ references covering: gyrotron physics (Nusinovich, Thumm, Chu, Tsimring, Kartikeyan), ECRH/fusion (ITER references, Litvak), PINNs (Raissi, Karniadakis, Lu), surrogate models (Edelen, Adelmann), Bayesian methods (Rasmussen, Kennedy & O'Hagan), thermal analysis, sensitivity analysis (Sobol, Saltelli), and Chinese gyrotron research groups"
+  ],
+  "acceptance_criteria": [
+    "File /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex exists and is >2000 lines",
+    "Document class is ctexart with appropriate Chinese typesetting packages",
+    "Paper contains all 7 main sections plus abstract, acknowledgments, and bibliography",
+    "At least 10 figure environments with detailed descriptive placeholders and Chinese captions",
+    "At least 5 table environments with populated data",
+    "At least 40 bibliography entries",
+    "All mathematics is rigorous with proper equation environments and numbering",
+    "Chinese text is used for all narrative content; English/LaTeX for equations and variables",
+    "The ETD concept (equivalent thermal drift) is clearly introduced and mathematically formulated",
+    "Inverse problem framework for tau(t) estimation is fully described",
+    "Paper reads as a coherent, publishable-quality academic paper"
+  ],
+  "verification": [
+    "Run: wc -l /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex  -- expect >2000 lines",
+    "Run: grep -c '\\\\section' /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex  -- expect >=7",
+    "Run: grep -c '\\\\begin{figure}' /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex  -- expect >=10",
+    "Run: grep -c '\\\\begin{table}' /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex  -- expect >=5",
+    "Run: grep -c '\\\\bibitem' /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex  -- expect >=40",
+    "Run: grep -c '等效热偏移' /projects/sandbox/zhanghaibiao/paper_ETD_MIG_CN.tex  -- expect >=10 (key concept appears throughout)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}
