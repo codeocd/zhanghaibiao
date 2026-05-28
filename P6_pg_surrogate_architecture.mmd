@@ -1,0 +1,109 @@
+%% =====================================================================
+%% P6: PG-Surrogate Network Architecture
+%% Hard Physics Constraint Layer + Soft Physics Loss + UQ
+%% Render: https://mermaid.live
+%% =====================================================================
+flowchart TB
+    %% ---------- Input ----------
+    subgraph IN["输入层 (Input Layer)"]
+        I1["x ∈ ℝ<sup>14</sup><br/>11 个 CST 参数 + 3 个 VTD 偏移"]
+    end
+
+    %% ---------- Encoder ----------
+    subgraph ENC["共享特征提取 Shared Encoder"]
+        direction TB
+        S1["Linear(14 → 128) + GELU"]
+        S2["Residual Block × 3<br/>(Linear · LayerNorm · GELU · Dropout)"]
+        S3["潜表示 z ∈ ℝ<sup>128</sup>"]
+        S1 --> S2 --> S3
+    end
+
+    %% ---------- Hard Physics Constraint Layer ----------
+    subgraph HC["物理约束层 Hard Physics Constraints"]
+        direction TB
+        P1["绝热不变量层<br/>v⊥²/B = const"]
+        P2["Busch 守恒层<br/>B_c·r_c² ≈ B_0·r_g²"]
+    end
+
+    %% ---------- Multi-Task Heads ----------
+    subgraph HEADS["多任务输出头 Multi-task Heads"]
+        direction LR
+        H1["Head_α"]
+        H2["Head_δv"]
+        H3["Head_rg"]
+        H4["Head_d"]
+    end
+
+    %% ---------- Output ----------
+    subgraph OUT["预测输出 Predictions"]
+        direction LR
+        O1["α̂"]
+        O2["δv̂∥/v∥"]
+        O3["r̂_g"]
+        O4["d̂"]
+    end
+
+    %% ---------- Uncertainty Quantification ----------
+    subgraph UQ["不确定性量化 UQ"]
+        U1["MC-Dropout / Deep Ensemble<br/>→ μ ± σ"]
+    end
+
+    %% ---------- Loss ----------
+    subgraph LOSS["复合损失函数 Composite Loss"]
+        direction TB
+        L1["L_data<br/>= MSE(ŷ, y)"]
+        L2["L_adiabatic<br/>软约束残差"]
+        L3["L_busch<br/>软约束残差"]
+        L4["L_energy<br/>能量守恒残差"]
+        L5["<b>L = L_data + λ₁L_ad + λ₂L_bu + λ₃L_en</b>"]
+        L1 --> L5
+        L2 --> L5
+        L3 --> L5
+        L4 --> L5
+    end
+
+    %% ---------- Connections ----------
+    I1 --> S1
+    S3 --> P1
+    S3 --> P2
+
+    P1 --> H1
+    P2 --> H3
+    S3 --> H2
+    S3 --> H4
+
+    H1 --> O1
+    H2 --> O2
+    H3 --> O3
+    H4 --> O4
+
+    O1 -.-> U1
+    O2 -.-> U1
+    O3 -.-> U1
+    O4 -.-> U1
+
+    O1 -.-> L1
+    O2 -.-> L1
+    O3 -.-> L1
+    O4 -.-> L1
+
+    P1 -.残差.-> L2
+    P2 -.残差.-> L3
+    S3 -.物理推算.-> L4
+
+    %% ---------- Styling ----------
+    classDef inputCls  fill:#EAF4FB,stroke:#3A7CA5,stroke-width:1.4px,color:#222;
+    classDef encCls    fill:#E8F4EC,stroke:#2E8B57,stroke-width:1.4px,color:#222;
+    classDef hardCls   fill:#FDECEC,stroke:#C0392B,stroke-width:1.6px,color:#222;
+    classDef headCls   fill:#FFF4E5,stroke:#E89A3C,stroke-width:1.2px,color:#222;
+    classDef outCls    fill:#F2EBFB,stroke:#6A4C93,stroke-width:1.2px,color:#222;
+    classDef uqCls     fill:#FFFDE7,stroke:#B59B00,stroke-width:1.2px,color:#222;
+    classDef lossCls   fill:#F4F4F4,stroke:#555,stroke-width:1.2px,color:#222;
+
+    class I1 inputCls;
+    class S1,S2,S3 encCls;
+    class P1,P2 hardCls;
+    class H1,H2,H3,H4 headCls;
+    class O1,O2,O3,O4 outCls;
+    class U1 uqCls;
+    class L1,L2,L3,L4,L5 lossCls;

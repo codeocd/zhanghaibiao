@@ -1,0 +1,87 @@
+% =====================================================================
+% P4: Overall Technical Framework  (TikZ for LaTeX/Beamer)
+% Required packages:
+%   \usepackage{tikz}
+%   \usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds,calc}
+% =====================================================================
+\begin{tikzpicture}[
+    font=\small,
+    >=Stealth,
+    node distance=8mm and 10mm,
+    box/.style    ={rectangle, rounded corners=2pt, draw, thick,
+                    minimum width=28mm, minimum height=10mm,
+                    align=center, inner sep=2pt},
+    data/.style   ={box, fill=orange!12, draw=orange!70!black},
+    inp/.style    ={box, fill=blue!8,   draw=blue!60!black},
+    vtd/.style    ={box, fill=red!10,   draw=red!70!black, line width=0.6pt},
+    model/.style  ={box, fill=green!10, draw=green!50!black},
+    out/.style    ={box, fill=violet!10,draw=violet!60!black},
+    corr/.style   ={box, fill=yellow!18,draw=olive!70!black},
+    grp/.style    ={rectangle, rounded corners=4pt, draw=gray!60,
+                    dashed, inner sep=4mm},
+    arr/.style    ={->, thick, draw=gray!70!black},
+    farr/.style   ={->, thick, draw=red!70!black, dashed},
+]
+
+% ---------- Data sources ----------
+\node[data]                             (cst)  {CST 仿真数据集\\(冷态, 11$\to$4)};
+\node[data, below=4mm of cst]           (run)  {整机运行数据\\$U_a, U_k, P_f, I_B, P_{out}, \tau$};
+
+% ---------- Inputs ----------
+\node[inp, right=22mm of cst]           (geom) {几何参数\\$r_c,\theta_c,r_a,R_{arc}$};
+\node[inp, below=4mm of geom]           (elec) {电气参数\\$U_{acc}, I_K$};
+\node[inp, below=4mm of elec]           (off)  {对中偏移\\$\Delta r,\Delta z$};
+
+% ---------- VTD ----------
+\node[vtd, right=22mm of elec]          (vtd)  {\textbf{VTD 模块}\\$(P_f,I_K,\tau)\!\to\!(\Delta r_c^{th},\Delta z_c^{th},\Delta g^{th})$};
+
+% ---------- PG-Surrogate ----------
+\node[model, right=22mm of vtd, minimum height=22mm, minimum width=34mm] (pgs)
+      {\textbf{PG-Surrogate}\\\\Residual MLP\\$+$ 物理约束层\\$+$ 多任务头};
+
+% ---------- Outputs ----------
+\node[out,  right=18mm of pgs]          (a)    {$\alpha$};
+\node[out,  below=2mm of a]             (dv)   {$\delta v_\parallel/v_\parallel$};
+\node[out,  below=2mm of dv]            (rg)   {$r_g$};
+\node[out,  below=2mm of rg]            (d)    {$d$};
+
+% ---------- Correction ----------
+\node[corr, below=14mm of pgs, minimum width=80mm]
+      (corr) {弱监督校正\quad $\mathcal{L}_{weak}=\|\widehat{P}_{out}-P_{out}\|$};
+
+% ---------- Arrows ----------
+\foreach \s in {cst}{
+    \draw[arr] (\s.east) -- (geom.west);
+    \draw[arr] (\s.east) -- (elec.west);
+    \draw[arr] (\s.east) -- (off.west);
+}
+\draw[arr] (run.east) -| ($(vtd.south)+(0,-6mm)$) -- (vtd.south);
+
+\draw[arr] (geom.east) -- (vtd.west |- geom.east) -- (vtd.west);
+\draw[arr] (elec.east) -- (vtd.west);
+\draw[arr] (off.east)  -- (vtd.west |- off.east)  -- (vtd.west);
+
+\draw[arr] (vtd.east)  -- (pgs.west);
+
+\draw[arr] (pgs.east |- a.west)  -- (a.west);
+\draw[arr] (pgs.east |- dv.west) -- (dv.west);
+\draw[arr] (pgs.east |- rg.west) -- (rg.west);
+\draw[arr] (pgs.east |- d.west)  -- (d.west);
+
+\draw[arr] (a.south)  |- (corr.north);
+\draw[arr] (rg.south) |- (corr.north);
+\draw[arr] (run.south) |- ([yshift=-4mm]corr.west) -- (corr.west);
+
+\draw[farr] (corr.north -| pgs.south) -- (pgs.south)
+            node[midway,right,font=\scriptsize,red!70!black]{微调};
+
+% ---------- Group labels ----------
+\begin{pgfonlayer}{background}
+    \node[grp, fit=(cst)(run), label={[anchor=south,font=\footnotesize\bfseries]south:数据源}] {};
+    \node[grp, fit=(geom)(off), label={[anchor=south,font=\footnotesize\bfseries]south:模型输入}] {};
+    \node[grp, fit=(vtd), label={[anchor=south,font=\footnotesize\bfseries\color{red!70!black}]south:核心创新 VTD}] {};
+    \node[grp, fit=(pgs), label={[anchor=south,font=\footnotesize\bfseries]south:物理引导主干}] {};
+    \node[grp, fit=(a)(d), label={[anchor=south,font=\footnotesize\bfseries]south:电子束参数}] {};
+\end{pgfonlayer}
+
+\end{tikzpicture}
