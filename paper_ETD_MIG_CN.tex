@@ -190,7 +190,7 @@ EGUN\cite{Herrmannsfeldt1988}等能够提供高保真度的注参数预测，但
 \subsubsection{代理模型与加速器物理}
 
 近年来，数据驱动代理模型(Surrogate Model)在加速器与束流物理领域得到广泛
-应用\cite{Edelen2016,Edelen2020,Scheinker2018,Scheinker2021}。神经网络已被
+应用\cite{Edelen2016,Edelen2020,Scheinker2018,Scheinker2021}。神经网络\cite{Goodfellow2016}已被
 用于预测直线加速器束流动力学\cite{Edelen2016}、优化自由电子激光器波荡器
 参数\cite{Emma2018}、建模高强度束流空间电荷效应\cite{Ivanov2020}以及射频腔
 设计\cite{Adelmann2019}。这些研究表明，合理训练的神经网络可在将计算时间
@@ -201,7 +201,8 @@ EGUN\cite{Herrmannsfeldt1988}等能够提供高保真度的注参数预测，但
 物理信息神经网络(Physics-Informed Neural Networks, PINNs)范式由Raissi等人
 \cite{Raissi2019}提出并由Karniadakis团队\cite{Karniadakis2021,Lu2021}进一步
 发展，通过将控制方程嵌入损失函数作为惩罚项，确保模型预测与已知物理规律一致，
-同时降低对训练数据量的需求。该方法已成功应用于流体力学\cite{Raissi2020}、
+同时降低对训练数据量的需求。自适应激活函数\cite{Jagtap2020}等技术进一步
+提升了PINN的收敛速度。该方法已成功应用于流体力学\cite{Raissi2020}、
 固体力学\cite{Haghighat2021}、传热\cite{Cai2021}和电磁场计算
 \cite{Chen2020EM}等领域。
 
@@ -301,13 +302,13 @@ $\bm{K}$ & 卡尔曼增益 & $\mathbb{R}^{4\times2}$ \\
 \label{sec:mig_config}
 
 磁控注入枪是一个轴对称电子光学系统，由热阴极、调制阳极和束流通道三部分组成，
-将热发射电子引导至回旋管互作用区\cite{Tsimring2007}。图\ref{fig:mig_cross}
+将热发射电子引导至回旋管互作用区\cite{Tsimring2007,Kuftin1992}。图\ref{fig:mig_cross}
 展示了典型MIG结构的横截面示意图，标注了本文涉及的全部11个设计参数。
 
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图1：磁控注入枪截面示意图}\\[12pt]
+\centering\textbf{磁控注入枪截面示意图}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明：\\[4pt]
@@ -584,7 +585,7 @@ $\Deltarp$, $\Deltazp$分量）；(b)整体旋转（在轴对称系统中等效�
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图3：热形变到等效热偏移的映射示意图}\\[12pt]
+\centering\textbf{热形变到等效热偏移的映射示意图}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明：\\[4pt]
@@ -670,7 +671,7 @@ ETD假设的有效性条件为：
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图2：整体方法框架图}\\[12pt]
+\centering\textbf{整体方法框架图}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明（从左到右的流水线结构）：\\[4pt]
@@ -726,7 +727,7 @@ $\tauETD(t)$的时间演化。
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图4：代理模型神经网络架构图}\\[12pt]
+\centering\textbf{代理模型神经网络架构图}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明：\\[4pt]
@@ -767,7 +768,7 @@ $\alpha$, $\Delta\vperp/\vperp$, $r_g$, $\Delta r$\\[4pt]
 \bm{h}_5 &= \sigma(\bm{W}_5 \bm{h}_4 + \bm{b}_5) + \bm{W}_{s3}\bm{h}_4 \in \mathbb{R}^{128} \label{eq:net_layer5} \\
 \bm{y}_{\mathrm{pred}} &= \bm{W}_6 \bm{h}_5 + \bm{b}_6 \in \mathbb{R}^4 \label{eq:net_output}
 \end{align}
-其中$\mathrm{BN}(\cdot)$为批归一化层，$\sigma(\cdot)$为GELU激活函数：
+其中$\mathrm{BN}(\cdot)$为批归一化层，$\sigma(\cdot)$为GELU激活函数\cite{Hendrycks2016}：
 \begin{equation}
 \sigma(x) = x \cdot \Phi(x) = x \cdot \frac{1}{2}\left[1 + \mathrm{erf}\left(\frac{x}{\sqrt{2}}\right)\right]
 \label{eq:gelu}
@@ -913,7 +914,7 @@ Busch定理惩罚项定义为预测导引中心半径与理论值之差：
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图5：多阶段训练流程图}\\[12pt]
+\centering\textbf{多阶段训练流程图}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明（时间线从左到右）：\\[4pt]
@@ -1016,7 +1017,7 @@ $\bm{x}_0(t)$为已知的设计参数（含当前电压、磁场设定），$\bm
 
 \subsubsection{贝叶斯反演框架}
 
-在贝叶斯框架下，ETD的后验分布为：
+在贝叶斯框架下\cite{Kennedy2001}，ETD的后验分布为：
 \begin{equation}
 p(\tauETD | \bm{d}_{1:T}) \propto \prod_{t=1}^{T} p(\bm{d}(t) | \tauETD(t)) \cdot p(\tauETD(t) | \tauETD(t-1)) \cdot p(\tauETD(0))
 \label{eq:bayesian_posterior}
@@ -1088,7 +1089,7 @@ Monte Carlo Dropout\cite{Gal2016}通过在推理阶段保持Dropout激活来近�
 
 \subsubsection{深度集成}
 
-同时训练$K$个不同随机初始化的网络，集成预测为：
+同时训练$K$个不同随机初始化的网络\cite{Lakshminarayanan2017}，集成预测为：
 \begin{equation}
 \hat{\bm{y}}_{\mathrm{ens}} = \frac{1}{K}\sum_{k=1}^K f_{\theta_k}(\bm{x}), \quad
 \hat{\sigma}_{\mathrm{ens}}^2 = \frac{1}{K}\sum_{k=1}^K (f_{\theta_k}(\bm{x}) - \hat{\bm{y}}_{\mathrm{ens}})^2
@@ -1404,9 +1405,9 @@ R^2_k = 1 - \frac{\sum_{i=1}^{N_{\mathrm{test}}}(\hat{y}_k^{(i)} - y_k^{(i)})^2}
 
 
 %% ============================================================
-%% 第5节 结果与讨论
+%% 第5节 数值实验结果
 %% ============================================================
-\section{结果与讨论}
+\section{数值实验结果}
 \label{sec:results}
 
 本节呈现代理模型的预测精度验证、全局灵敏度分析、ETD反演结果、异常检测案例、
@@ -1421,7 +1422,7 @@ R^2_k = 1 - \frac{\sum_{i=1}^{N_{\mathrm{test}}}(\hat{y}_k^{(i)} - y_k^{(i)})^2}
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图6：代理模型预测精度散点图}\\[12pt]
+\centering\textbf{代理模型预测精度散点图}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明（$2\times2$子图布局）：\\[4pt]
@@ -1473,7 +1474,7 @@ $\Delta\vperp/\vperp$；(c)平均导引中心半径$r_g$；(d)电子注厚度$\D
  & MAPE & 1.6\% & 2.7\% & 0.7\% & 3.2\% \\
  & $R^2$ & 0.996 & 0.989 & 0.998 & 0.985 \\
 \midrule
-\multirow{3}{*}{高斯过程回归(GPR)} & RMSE & 0.031 & 0.55\% & 0.065 mm & 0.038 mm \\
+\multirow{3}{*}{高斯过程回归(GPR)\cite{Rasmussen2006}} & RMSE & 0.031 & 0.55\% & 0.065 mm & 0.038 mm \\
  & MAPE & 2.1\% & 3.2\% & 0.8\% & 3.8\% \\
  & $R^2$ & 0.994 & 0.985 & 0.997 & 0.979 \\
 \midrule
@@ -1527,7 +1528,7 @@ S_{T_i} = 1 - \frac{\mathrm{Var}[\mathbb{E}(Y|X_{\sim i})]}{\mathrm{Var}(Y)}
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图7：Sobol全局灵敏度指数}\\[12pt]
+\centering\textbf{Sobol全局灵敏度指数}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明（$2\times2$子图布局）：\\[4pt]
@@ -1611,13 +1612,21 @@ Sobol分析还揭示了重要的二阶交互效应。一阶指数之和$\sum_i S
 \subsection{等效热偏移反演结果}
 \label{sec:etd_results}
 
+\noindent\textbf{说明：}本节所述ETD反演实验属于\textbf{数值孪生实验}
+(Observing System Simulation Experiment, OSSE)：
+"真实"偏移轨迹由热动力学模型生成，观测数据由同一代理模型框架的前向推理合成。
+因此，下列结果验证的是EKF实现的正确性与收敛特性，而非代理模型对真实物理系统
+的独立预测能力。独立实验验证将在后续工作中通过对比实测束流数据完成。
+
+\vspace{6pt}
+
 图\ref{fig:tau_evolution}展示了在模拟长脉冲运行场景下，EKF对ETD向量四个
 分量的在线估计结果。
 
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图8：ETD向量$\tauETD(t)$在长脉冲运行中的演化}\\[12pt]
+\centering\textbf{ETD向量$\tauETD(t)$在长脉冲运行中的演化}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明（$2\times2$子图布局，共享横轴：时间$t$/s，范围0--1000 s）：\\[4pt]
@@ -1704,7 +1713,7 @@ $\lambda_1 = 45.2$, $\lambda_2 = 12.8$, $\lambda_3 = 3.1$, $\lambda_4 = 0.8$，
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图9：异常检测案例 -- 残差监控与报警}\\[12pt]
+\centering\textbf{异常检测案例 -- 残差监控与报警}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明（上下两面板）：\\[4pt]
@@ -1761,7 +1770,7 @@ ETD可解释范围时（即残差统计特性发生变化），系统将其识�
 \begin{figure}[htbp]
 \centering
 \fbox{\parbox{0.92\textwidth}{\vspace{0.5cm}
-\centering\textbf{图10：基线模型预测精度对比}\\[12pt]
+\centering\textbf{基线模型预测精度对比}\\[12pt]
 \begin{minipage}{0.88\textwidth}
 \small
 绘制内容说明（分组条形图）：\\[4pt]
