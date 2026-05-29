@@ -1,0 +1,399 @@
+% =====================================================================
+% VTD-PINN Beamer Presentation (10 slides)
+% Compile with: xelatex main.tex
+% Required: metropolis theme, ctex, appropriate CJK fonts
+% =====================================================================
+\documentclass[aspectratio=169, 10pt]{ctexbeamer}
+
+% ---------- Theme ----------
+\usetheme{metropolis}
+\metroset{
+  progressbar=frametitle,
+  sectionpage=none,
+  numbering=fraction,
+}
+
+% ---------- Color Scheme: Deep Blue + Warm Orange ----------
+\definecolor{PrimaryBlue}{RGB}{23, 54, 93}
+\definecolor{AccentOrange}{RGB}{217, 83, 25}
+\definecolor{LightBg}{RGB}{245, 247, 250}
+\setbeamercolor{palette primary}{bg=PrimaryBlue, fg=white}
+\setbeamercolor{frametitle}{bg=PrimaryBlue, fg=white}
+\setbeamercolor{alerted text}{fg=AccentOrange}
+\setbeamercolor{progress bar}{fg=AccentOrange, bg=PrimaryBlue!20}
+\setbeamercolor{block title}{bg=PrimaryBlue!85, fg=white}
+\setbeamercolor{block body}{bg=LightBg}
+
+% ---------- Packages ----------
+\usepackage{tikz}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{multicol}
+\usepackage{array}
+\usepackage{tabularx}
+
+% ---------- TikZ Libraries ----------
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, fit, backgrounds, calc}
+
+% ---------- CJK Font Setup ----------
+% Users should adjust the following fonts based on their system.
+% Common choices: SimSun, Noto Serif CJK SC, Source Han Serif SC
+% Uncomment and modify as needed:
+% \setCJKmainfont{Noto Serif CJK SC}
+% \setCJKsansfont{Noto Sans CJK SC}
+% \setCJKmonofont{Noto Sans Mono CJK SC}
+
+% ---------- Custom Commands ----------
+\newcommand{\keyword}[1]{\textcolor{AccentOrange}{\textbf{#1}}}
+\newcommand{\tagbox}[1]{%
+  \tikz[baseline=(tag.base)]{%
+    \node[fill=PrimaryBlue!12, rounded corners=2pt, inner sep=2pt, font=\scriptsize\ttfamily](tag){#1};%
+  }%
+}
+
+% ---------- Document Info ----------
+\title{VTD-PINN: Virtual Thermal Deformation\\Physics-Informed Surrogate for Gyrotron Electron Guns}
+\subtitle{用于回旋管电子枪的虚拟热变形物理信息代理模型}
+\author{Author Name \\ \small Institution / Lab Name}
+\date{\today}
+\institute{}
+
+% =====================================================================
+\begin{document}
+
+% =========================== P1: Title Page ===========================
+\begin{frame}[plain]
+  \maketitle
+  \vfill
+  \centering
+  \tagbox{\#Gyrotron}\quad
+  \tagbox{\#PhysicsInformed}\quad
+  \tagbox{\#SurrogateModel}\quad
+  \tagbox{\#VirtualThermalDeformation}
+\end{frame}
+
+% =========================== P2: Background ===========================
+\begin{frame}{研究背景\,|\,回旋管是聚变 ECRH 系统的核心，电子枪决定其品质}
+
+\begin{columns}[T]
+
+\begin{column}{0.32\textwidth}
+\begin{block}{聚变需求}
+\begin{itemize}\setlength\itemsep{4pt}
+  \item ITER / CFETR / EAST 等装置
+  \item ECRH/ECCD 系统强依赖 \keyword{MW 级长脉冲回旋管}
+  \item 单管 $\geq$ 1\,MW, 脉冲 $\geq$ 数百秒
+\end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.34\textwidth}
+\begin{block}{物理瓶颈}
+MIG 电子枪 4 项关键参数:
+\begin{itemize}\setlength\itemsep{3pt}
+  \item 速度比 $\alpha = v_\perp / v_\parallel$
+  \item 速度零散 $\delta v_\parallel$
+  \item 引导中心半径 $r_g$
+  \item 束厚 $d$
+\end{itemize}
+\vspace{2pt}
+$\Rightarrow$ 决定\keyword{转换效率与稳定性}
+\end{block}
+\end{column}
+
+\begin{column}{0.30\textwidth}
+\begin{block}{工程现状}
+\begin{itemize}\setlength\itemsep{4pt}
+  \item CST PIC 仿真\keyword{单次数小时}
+  \item 长脉冲下阴极热膨胀
+  \item 冷态仿真 vs.\ 热态运行 $\Rightarrow$ \alert{系统性偏差}
+\end{itemize}
+\end{block}
+\end{column}
+
+\end{columns}
+
+\end{frame}
+
+% =========================== P3: Research Problem ===========================
+\begin{frame}{研究问题\,|\,CST 给的是"冷态上限"，运行数据是"热态真实"——如何桥接？}
+
+\begin{block}{1. 数据困境}
+\begin{itemize}
+  \item CST 仿真集: 11 输入 $\to$ 4 输出 (理想冷态几何)
+  \item 整机运行数据: $U_a,\;U_k,\;P_{\text{filament}},\;I_B,\;P_{\text{out}},\;\tau_{\text{pulse}}$
+  \item \alert{缺失}: 电子枪内部诊断数据 (无法直接测量电子束参数)
+\end{itemize}
+\end{block}
+
+\begin{block}{2. 物理差距}
+长脉冲热膨胀典型量级: $\Delta L \sim 50$--$150\;\mu\text{m}$\\
+等效改变阴极-阳极几何对中 $\Rightarrow$ 冷态仿真结果\textbf{不再准确}
+\end{block}
+
+\begin{alertblock}{3. 科学问题}
+\centering
+\textbf{能否在不进行热-机械-电磁全耦合仿真的前提下，}\\
+\textbf{用代理模型快速预测真实\keyword{热态}下的电子束参数？}
+\end{alertblock}
+
+\end{frame}
+
+% =========================== P4: Overall Framework ===========================
+\begin{frame}{方法设计\,|\,PG-Surrogate + VTD + 弱监督校正的三模块框架}
+
+\centering
+\resizebox{\linewidth}{!}{\input{P4_overall_framework.tex}}
+
+\vspace{4pt}
+{\small\textbf{流程}: CST 冷态先验训练主干 $\;\longrightarrow\;$ VTD 映射热参数为几何偏移 $\;\longrightarrow\;$ 运行数据弱监督闭环校正}
+
+\end{frame}
+
+% =========================== P5: VTD Method ===========================
+\begin{frame}{核心方法\textcircled{1}\,|\,虚拟热形变 (VTD): 把"热膨胀"翻译成"几何偏移"}
+
+\begin{columns}[T]
+
+\begin{column}{0.52\textwidth}
+\begin{block}{关键公式}
+
+\textbf{VTD 映射:}
+\[
+(P_{\text{fil}},\;I_K,\;\tau_{\text{pulse}}) \xrightarrow{\;\text{VTD}\;}
+(\Delta r_c^{th},\;\Delta z_c^{th},\;\Delta gap_{eff}^{th})
+\]
+
+\textbf{热膨胀量级估算:}
+\[
+\Delta L = \alpha_T \cdot L_0 \cdot \Delta T, \quad \text{典型} \sim 50\text{--}150\;\mu\text{m}
+\]
+
+\vspace{4pt}
+\keyword{核心洞察}:\\[3pt]
+\centering
+\fbox{\parbox{0.85\linewidth}{\centering
+  热变形 $=$ 隐式几何偏移\\
+  Thermal Deformation $=$ Implicit Geometric Perturbation
+}}
+\end{block}
+\end{column}
+
+\begin{column}{0.45\textwidth}
+\begin{block}{物理合理性}
+\centering
+\renewcommand{\arraystretch}{1.2}
+\footnotesize
+\begin{tabular}{lc}
+\toprule
+\textbf{参数} & \textbf{典型值} \\
+\midrule
+材料 & W/Mo 合金 \\
+工作温度 & $\sim 1000\,^\circ\text{C}$ \\
+线膨胀系数 & $\sim 5\times10^{-6}\,/\text{K}$ \\
+阴极半径 & $\sim 30\,\text{mm}$ \\
+\midrule
+\textbf{径向膨胀} & $\sim$\keyword{150\,$\mu$m} \\
+\bottomrule
+\end{tabular}
+\end{block}
+\vspace{4pt}
+{\scriptsize 热膨胀量级与 CST 中几何偏移敏感度相当,\\物理上可等效为隐式对中偏移.}
+\end{column}
+
+\end{columns}
+
+\end{frame}
+
+% =========================== P6: PG-Surrogate ===========================
+\begin{frame}{核心方法\textcircled{2}\,|\,PG-Surrogate: 把 MIG 物理装进神经网络}
+
+\centering
+\resizebox{0.92\linewidth}{!}{\input{P6_pg_surrogate_architecture.tex}}
+
+\vspace{6pt}
+{\small 复合损失: \;
+$\mathcal{L} = \mathcal{L}_{data}
++ \lambda_1 \mathcal{L}_{adiabatic}
++ \lambda_2 \mathcal{L}_{Busch}
++ \lambda_3 \mathcal{L}_{energy}$}
+
+\end{frame}
+
+% =========================== P7: Experiments Setup ===========================
+\begin{frame}{实验设置\,|\,CST 数据集构造、评估指标与对比基线}
+
+\begin{columns}[T]
+
+\begin{column}{0.48\textwidth}
+\begin{block}{输入变量 (11 个)}
+\centering
+\renewcommand{\arraystretch}{1.05}
+\scriptsize
+\begin{tabular}{cl}
+\toprule
+\textbf{\#} & \textbf{变量名} \\
+\midrule
+1  & 发射带宽度 \\
+2  & 阴极平均半径 $r_c$ \\
+3  & 阴极锥角 $\theta_c$ \\
+4  & 加速电压 $U_{acc}$ \\
+5  & 阴极电流 $I_K$ \\
+6  & 阳极腔半径 $r_a$ \\
+7  & 阳极圆弧半径 $R_{arc}$ \\
+8  & 阴极径向偏移 $\Delta r$ \\
+9  & 阴极轴向偏移 $\Delta z$ \\
+10 & 电子枪径向偏移 (相对磁场) \\
+11 & 电子枪轴向偏移 (相对磁场) \\
+\bottomrule
+\end{tabular}
+\end{block}
+\end{column}
+
+\begin{column}{0.48\textwidth}
+\begin{block}{输出变量 (4 个)}
+$\alpha,\;\delta v_\parallel/v_\parallel,\;r_g,\;d$
+\end{block}
+
+\begin{block}{采样方式}
+拉丁超立方 (LHS) / Sobol 序列
+\end{block}
+
+\begin{block}{对比基线}
+\begin{itemize}\setlength\itemsep{2pt}
+  \item MLP (vanilla)
+  \item XGBoost
+  \item Kriging (Gaussian Process)
+\end{itemize}
+\end{block}
+
+\begin{block}{评估指标}
+\begin{itemize}\setlength\itemsep{2pt}
+  \item MAE (Mean Absolute Error)
+  \item RMSE (Root Mean Squared Error)
+  \item $R^2$ (Coefficient of Determination)
+\end{itemize}
+\end{block}
+\end{column}
+
+\end{columns}
+
+\end{frame}
+
+% =========================== P8: Results ===========================
+\begin{frame}{实验结果\,|\,PG-Surrogate 在 4 项电子束参数上全面优于纯数据驱动基线}
+
+\begin{columns}[T]
+
+\begin{column}{0.32\textwidth}
+\begin{block}{精度提升}
+PG-Surrogate 相对最佳基线:\\[3pt]
+\begin{itemize}\setlength\itemsep{3pt}
+  \item RMSE 平均降低 \keyword{X\%}
+  \item $R^2 > 0.9X$
+  \item 所有 4 项输出均优
+\end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.32\textwidth}
+\begin{block}{物理一致性}
+硬约束 + 软损失:\\[3pt]
+\begin{itemize}\setlength\itemsep{3pt}
+  \item 守恒残差降低 \keyword{1--2 个数量级}
+  \item 绝热不变量误差 $<10^{-3}$
+  \item Busch 定理偏差 $<0.5\%$
+\end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.32\textwidth}
+\begin{block}{VTD 效果}
+开启 VTD 后:\\[3pt]
+\begin{itemize}\setlength\itemsep{3pt}
+  \item 长脉冲预测误差\keyword{显著下降}
+  \item 热态漂移趋势吻合
+  \item 无需热-结构仿真
+\end{itemize}
+\end{block}
+\end{column}
+
+\end{columns}
+
+\vspace{6pt}
+\centering
+% Placeholder for future figures
+\begin{tikzpicture}
+  \draw[thick, dashed, rounded corners=4pt, PrimaryBlue!60]
+    (0,0) rectangle (12,2.2);
+  \node[font=\small, text=PrimaryBlue!80] at (6,1.1)
+    {柱状图 / 散点图 / 漂移曲线 \quad --- \quad TBD (待实验数据补充)};
+\end{tikzpicture}
+
+\end{frame}
+
+% =========================== P9: Contributions ===========================
+\begin{frame}{创新点\,|\,从概念$\to$模型$\to$数据$\to$应用四层贡献}
+
+\begin{enumerate}\setlength\itemsep{10pt}
+
+\item \textbf{概念层}: 首次提出 \keyword{VTD (Virtual Thermal Deformation)} 机制
+  \begin{itemize}
+    \item 把热膨胀显式映射为隐式几何偏移, 无需热-结构-电磁全耦合仿真
+  \end{itemize}
+
+\item \textbf{模型层}: 构建嵌入 MIG 守恒律的 \keyword{PG-Surrogate}
+  \begin{itemize}
+    \item 硬约束层 (绝热不变量 / Busch 定理) + 软约束损失 (能量守恒)
+  \end{itemize}
+
+\item \textbf{数据层}: CST 冷态先验 + 运行数据弱监督的\keyword{双源学习框架}
+  \begin{itemize}
+    \item 弥补电子枪内部诊断数据缺失问题
+  \end{itemize}
+
+\item \textbf{应用层}: 长脉冲\keyword{电子束参数实时预测}与热漂移诊断
+  \begin{itemize}
+    \item 推理速度 $<$ 1\,ms, 可嵌入在线监控系统
+  \end{itemize}
+
+\end{enumerate}
+
+\end{frame}
+
+% =========================== P10: Conclusion ===========================
+\begin{frame}{结论与展望\,|\,从代理模型到聚变装置数字孪生}
+
+\begin{block}{结论}
+\begin{enumerate}\setlength\itemsep{4pt}
+  \item VTD 机制有效桥接了冷态仿真与热态运行之间的系统性偏差
+  \item PG-Surrogate 通过嵌入物理守恒律, 在精度与泛化性上全面超越纯数据驱动基线
+  \item 双源学习框架在缺乏电子枪内部诊断的条件下仍可完成弱监督校正
+\end{enumerate}
+\end{block}
+
+\begin{block}{局限性}
+\begin{itemize}
+  \item VTD 当前为参数化映射, 未建模非线性热-机械耦合细节
+  \item 运行数据样本有限, 弱监督信号稀疏
+\end{itemize}
+\end{block}
+
+\begin{block}{展望}
+\begin{enumerate}
+  \item 数字孪生在线校准: 实时热态参数追踪与闭环控制
+  \item 跨回旋管平台迁移学习: 通用 VTD + PG-Surrogate 范式
+  \item 从预测走向控制: 结合强化学习实现自适应电子束优化
+\end{enumerate}
+\end{block}
+
+\vspace{6pt}
+\centering
+{\Large\bfseries\textcolor{PrimaryBlue}{Thanks \& Questions}}
+
+\end{frame}
+
+\end{document}

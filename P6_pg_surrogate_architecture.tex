@@ -1,0 +1,122 @@
+% =====================================================================
+% P6: PG-Surrogate Network Architecture (TikZ for LaTeX/Beamer)
+% Required packages:
+%   \usepackage{tikz, amsmath, amssymb}
+%   \usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds,calc}
+% =====================================================================
+\begin{tikzpicture}[
+    font=\small,
+    >=Stealth,
+    node distance=6mm and 8mm,
+    layer/.style ={rectangle, rounded corners=2pt, draw, thick,
+                   minimum width=46mm, minimum height=8mm,
+                   align=center, inner sep=2pt},
+    inp/.style   ={layer, fill=blue!8,   draw=blue!60!black},
+    enc/.style   ={layer, fill=green!10, draw=green!50!black},
+    hard/.style  ={layer, fill=red!12,   draw=red!70!black,    line width=0.7pt},
+    head/.style  ={rectangle, rounded corners=2pt, draw, thick, fill=orange!15,
+                   draw=orange!70!black, minimum width=18mm, minimum height=8mm,
+                   align=center},
+    pred/.style  ={circle, draw, thick, fill=violet!12,
+                   draw=violet!60!black, minimum size=9mm, inner sep=0pt},
+    uq/.style    ={layer, fill=yellow!20, draw=olive!70!black,
+                   minimum width=46mm, minimum height=10mm},
+    loss/.style  ={rectangle, rounded corners=2pt, draw, fill=gray!10,
+                   minimum width=18mm, minimum height=7mm, align=center},
+    grp/.style   ={rectangle, rounded corners=4pt, draw=gray!55,
+                   dashed, inner sep=3mm},
+    arr/.style   ={->, thick, draw=gray!70!black},
+    sarr/.style  ={->, thick, dashed, draw=gray!55!black},
+]
+
+% ---------- Input ----------
+\node[inp] (in) {输入 $\mathbf{x}\in\mathbb{R}^{14}$\\(11 CST 参数 + 3 VTD 偏移)};
+
+% ---------- Encoder ----------
+\node[enc, below=of in] (s1) {Linear $(14\!\to\!128)$ + GELU};
+\node[enc, below=of s1] (s2) {Residual Block $\times 3$\\(Linear$\cdot$LN$\cdot$GELU$\cdot$Dropout)};
+\node[enc, below=of s2] (s3) {潜表示 $\mathbf{z}\in\mathbb{R}^{128}$};
+
+% ---------- Hard physics constraints ----------
+\node[hard, below=10mm of s3, xshift=-26mm] (h1)
+     {绝热不变量层\\$v_\perp^2/B = \mathrm{const}$};
+\node[hard, below=10mm of s3, xshift=26mm]  (h2)
+     {Busch 守恒层\\$B_c r_c^2 \approx B_0 r_g^2$};
+
+% ---------- Heads ----------
+\node[head, below=12mm of h1, xshift=-12mm] (Ha) {Head$_\alpha$};
+\node[head, right=4mm of Ha]                (Hd) {Head$_{\delta v}$};
+\node[head, below=12mm of h2, xshift=-12mm] (Hr) {Head$_{r_g}$};
+\node[head, right=4mm of Hr]                (Hb) {Head$_d$};
+
+% ---------- Predictions ----------
+\node[pred, below=8mm of Ha] (Pa) {$\hat\alpha$};
+\node[pred, below=8mm of Hd] (Pd) {$\widehat{\delta v}$};
+\node[pred, below=8mm of Hr] (Pr) {$\hat r_g$};
+\node[pred, below=8mm of Hb] (Pb) {$\hat d$};
+
+% ---------- UQ ----------
+\node[uq, below=12mm of Pr, xshift=-12mm, minimum width=92mm]
+     (uq) {不确定性量化: MC-Dropout / Deep Ensemble \quad $\Rightarrow\;\mu \pm \sigma$};
+
+% ---------- Loss panel (right side) ----------
+\node[loss, right=22mm of s2] (L1) {$\mathcal{L}_{data}$};
+\node[loss, below=2mm of L1]  (L2) {$\mathcal{L}_{adiabatic}$};
+\node[loss, below=2mm of L2]  (L3) {$\mathcal{L}_{busch}$};
+\node[loss, below=2mm of L3]  (L4) {$\mathcal{L}_{energy}$};
+\node[loss, below=2mm of L4, fill=red!8, minimum width=42mm]
+     (L5) {$\mathcal{L}=\mathcal{L}_{data}+\lambda_1\mathcal{L}_{ad}+\lambda_2\mathcal{L}_{bu}+\lambda_3\mathcal{L}_{en}$};
+
+% ---------- Encoder arrows ----------
+\draw[arr] (in) -- (s1);
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+
+% ---------- Encoder -> hard layers ----------
+\draw[arr] (s3.south) -- ++(0,-3mm) -| (h1.north);
+\draw[arr] (s3.south) -- ++(0,-3mm) -| (h2.north);
+
+% ---------- Hard -> heads ----------
+\draw[arr] (h1.south) -- (Ha.north);
+\draw[arr] (h2.south) -- (Hr.north);
+
+% ---------- Encoder -> heads (skip for non-constrained) ----------
+\draw[arr, dashed] (s3.east) -- ++(8mm,0) |- (Hd.east);
+\draw[arr, dashed] (s3.east) -- ++(8mm,0) |- (Hb.east);
+
+% ---------- Heads -> predictions ----------
+\draw[arr] (Ha) -- (Pa);
+\draw[arr] (Hd) -- (Pd);
+\draw[arr] (Hr) -- (Pr);
+\draw[arr] (Hb) -- (Pb);
+
+% ---------- Predictions -> UQ ----------
+\draw[sarr] (Pa.south) |- (uq.north);
+\draw[sarr] (Pd.south) |- (uq.north);
+\draw[sarr] (Pr.south) |- (uq.north);
+\draw[sarr] (Pb.south) |- (uq.north);
+
+% ---------- Predictions -> Loss panel ----------
+\draw[sarr] (Pa.east) .. controls +(20mm,0) and +(0,-20mm) .. (L1.south);
+
+% ---------- Hard layer residuals -> Loss ----------
+\draw[sarr] (h1.east) .. controls +(20mm,0) and +(-10mm,0) .. (L2.west)
+       node[midway, above, font=\scriptsize] {残差};
+\draw[sarr] (h2.east) .. controls +(20mm,0) and +(-10mm,0) .. (L3.west)
+       node[midway, above, font=\scriptsize] {残差};
+\draw[sarr] (s3.east) -- (L4.west)
+       node[midway, above, font=\scriptsize] {物理推算};
+
+% ---------- Group labels ----------
+\begin{pgfonlayer}{background}
+    \node[grp, fit=(s1)(s2)(s3),
+          label={[anchor=west,font=\footnotesize\bfseries]left:Encoder}] {};
+    \node[grp, fit=(h1)(h2),
+          label={[anchor=west,font=\footnotesize\bfseries\color{red!70!black}]left:硬约束}] {};
+    \node[grp, fit=(Ha)(Hb),
+          label={[anchor=west,font=\footnotesize\bfseries]left:多任务头}] {};
+    \node[grp, fit=(L1)(L5),
+          label={[anchor=south,font=\footnotesize\bfseries]south:复合损失}] {};
+\end{pgfonlayer}
+
+\end{tikzpicture}

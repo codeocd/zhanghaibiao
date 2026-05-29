@@ -1,0 +1,86 @@
+%% =====================================================================
+%% P4: Overall Technical Framework
+%% PG-Surrogate + VTD + Weak-Supervised Correction (3-Module Pipeline)
+%% Render: https://mermaid.live  or  VSCode Mermaid plugin
+%% =====================================================================
+flowchart LR
+    %% ---------- Data Sources ----------
+    subgraph DS["① 数据源 / Data Sources"]
+        direction TB
+        A1["<b>CST 仿真数据集</b><br/>冷态、刚性几何<br/>11 输入 → 4 输出"]
+        A2["<b>整机运行数据</b><br/>U_a, U_k, P_filament,<br/>I_B, P_out, τ_pulse"]
+    end
+
+    %% ---------- Inputs ----------
+    subgraph IN["② 模型输入"]
+        direction TB
+        B1["几何参数<br/>r_c, θ_c, r_a, R_arc, w_emit"]
+        B2["电气参数<br/>U_acc, I_K"]
+        B3["对中偏移<br/>Δr_cathode, Δz_cathode<br/>Δr_gun, Δz_gun"]
+    end
+
+    %% ---------- VTD Module ----------
+    subgraph VTD["③ 虚拟热形变 VTD（核心创新）"]
+        direction TB
+        C1["VTD 映射函数<br/>(P_filament, I_K, τ)<br/>↓<br/>(Δr_c<sup>th</sup>, Δz_c<sup>th</sup>, Δgap<sup>th</sup>)"]
+    end
+
+    %% ---------- PG-Surrogate ----------
+    subgraph PGS["④ PG-Surrogate 物理引导主干"]
+        direction TB
+        D1["共享特征提取<br/>Residual MLP"]
+        D2["物理约束层<br/>绝热不变量 + Busch 守恒"]
+        D3["多任务输出头"]
+        D1 --> D2 --> D3
+    end
+
+    %% ---------- Outputs ----------
+    subgraph OUT["⑤ 电子束参数预测"]
+        direction TB
+        E1["α<br/>速度比"]
+        E2["δv∥/v∥<br/>速度零散"]
+        E3["r_g<br/>引导中心半径"]
+        E4["d<br/>束厚"]
+    end
+
+    %% ---------- Correction Loop ----------
+    subgraph CR["⑥ 弱监督校正"]
+        direction TB
+        F1["P_out 反演关联<br/>L_weak = ‖P̂_out − P_out‖"]
+    end
+
+    %% ---------- Connections ----------
+    A1 --> B1
+    A1 --> B2
+    A1 --> B3
+    A2 --> C1
+
+    B1 --> D1
+    B2 --> D1
+    B3 --> D1
+    C1 --> D1
+
+    D3 --> E1
+    D3 --> E2
+    D3 --> E3
+    D3 --> E4
+
+    E1 --> F1
+    E3 --> F1
+    A2 --> F1
+    F1 -. 微调 PG-Surrogate .-> D1
+
+    %% ---------- Styling ----------
+    classDef dataSrc  fill:#FFF4E5,stroke:#E89A3C,stroke-width:1.4px,color:#222;
+    classDef input    fill:#EAF4FB,stroke:#3A7CA5,stroke-width:1.2px,color:#222;
+    classDef vtd      fill:#FDECEC,stroke:#C0392B,stroke-width:1.6px,color:#222;
+    classDef model    fill:#E8F4EC,stroke:#2E8B57,stroke-width:1.4px,color:#222;
+    classDef out      fill:#F2EBFB,stroke:#6A4C93,stroke-width:1.2px,color:#222;
+    classDef correct  fill:#FFFDE7,stroke:#B59B00,stroke-width:1.2px,color:#222;
+
+    class A1,A2 dataSrc;
+    class B1,B2,B3 input;
+    class C1 vtd;
+    class D1,D2,D3 model;
+    class E1,E2,E3,E4 out;
+    class F1 correct;
